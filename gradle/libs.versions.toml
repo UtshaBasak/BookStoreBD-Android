@@ -1,6 +1,6 @@
 [versions]
 # Build
-androidGradlePlugin = "9.5.2"
+androidGradlePlugin = "9.5.3"
 kotlin = "2.5.0"
 ksp = "2.3.15"
 
