@@ -30,7 +30,7 @@ camerax = "1.6.2"
 googleid = "1.2.1"
 
 # Dependency injection
-hilt = "2.60.1"
+hilt = "2.61"
 androidxHilt = "1.4.0"
 
 # Network and data
