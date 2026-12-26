@@ -69,7 +69,7 @@ object NetworkModule {
             .callTimeout(CALL_TIMEOUT_S, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .cache(Cache(File(context.cacheDir, "http"), HTTP_CACHE_BYTES))
-            .addInterceptor(ClientHeadersInterceptor(config))
+            .addInterceptor(ClientHeadersInterceptor(config.apiBaseUrl.toHttpUrl(), config))
             .addInterceptor(UpdateRequiredInterceptor(config.apiBaseUrl.toHttpUrl(), gate))
             .apply {
                 if (config.logHttp) {
