@@ -43,4 +43,13 @@
     <string name="feature_assistant_error_keeps_question">Your question is still in the box, ready to send again.</string>
     <string name="feature_assistant_dismiss">Dismiss</string>
     <string name="feature_assistant_off">The shopping assistant is not available right now.</string>
+    <string name="feature_assistant_what_went_wrong">What went wrong?</string>
+    <string name="feature_assistant_reason_wrong">Wrong answer</string>
+    <string name="feature_assistant_reason_unhelpful">Not helpful</string>
+    <string name="feature_assistant_reason_off_topic">Off topic</string>
+    <string name="feature_assistant_reason_slow">Too slow</string>
+    <string name="feature_assistant_reason_other">Other</string>
+    <string name="feature_assistant_search_instead">Search the shop for this</string>
+    <string name="feature_assistant_how_it_works">How BookStoreBD works</string>
+    <string name="feature_assistant_speak">Speak your question</string>
 </resources>

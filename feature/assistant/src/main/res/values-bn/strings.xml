@@ -42,4 +42,13 @@
     <string name="feature_assistant_error_keeps_question">আপনার প্রশ্নটি বক্সেই আছে, আবার পাঠাতে পারবেন।</string>
     <string name="feature_assistant_dismiss">বন্ধ করুন</string>
     <string name="feature_assistant_off">কেনাকাটার সহকারী এখন পাওয়া যাচ্ছে না।</string>
+    <string name="feature_assistant_what_went_wrong">কী সমস্যা হয়েছে?</string>
+    <string name="feature_assistant_reason_wrong">ভুল উত্তর</string>
+    <string name="feature_assistant_reason_unhelpful">কাজে লাগেনি</string>
+    <string name="feature_assistant_reason_off_topic">বিষয়ের বাইরে</string>
+    <string name="feature_assistant_reason_slow">খুব ধীর</string>
+    <string name="feature_assistant_reason_other">অন্য কিছু</string>
+    <string name="feature_assistant_search_instead">দোকানে এটি খুঁজুন</string>
+    <string name="feature_assistant_how_it_works">BookStoreBD কীভাবে কাজ করে</string>
+    <string name="feature_assistant_speak">প্রশ্নটি মুখে বলুন</string>
 </resources>
