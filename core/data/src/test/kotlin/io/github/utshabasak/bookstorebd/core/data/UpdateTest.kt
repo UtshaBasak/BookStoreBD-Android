@@ -147,6 +147,32 @@ class UpdateTest {
         }
 
     @Test
+    fun `a withdrawn release does not leave the app locked`() =
+        runTest {
+            val graph = TestGraph(server)
+            graph.settings.sawVersion(900)
+            answer(200, config(latest = null), 200, release("0.1.0", 100))
+            val updates = repository(graph)
+
+            updates.check()
+
+            assertThat(updates.updateRequired.first()).isFalse()
+        }
+
+    @Test
+    fun `the server alone cannot say a release was withdrawn`() =
+        runTest {
+            val graph = TestGraph(server)
+            graph.settings.sawVersion(200)
+            answer(200, config(latest = null), 503, "")
+            val updates = repository(graph)
+
+            updates.check()
+
+            assertThat(updates.updateRequired.first()).isTrue()
+        }
+
+    @Test
     fun `only the shop's server can say this version is too old`() =
         runTest {
             val graph = TestGraph(server)

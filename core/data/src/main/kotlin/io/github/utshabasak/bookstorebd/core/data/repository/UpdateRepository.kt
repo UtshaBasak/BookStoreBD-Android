@@ -104,7 +104,13 @@ class UpdateRepository
                     return@coroutineScope serverResult
                 }
                 val newer = newerRelease.first()
-                newer?.let { settings.sawVersion(it.versionCode) }
+                when {
+                    newer != null -> settings.sawVersion(newer.versionCode)
+
+                    // GitHub itself says there is nothing newer: a release seen before was withdrawn, and
+                    // there is no update to ask for. Without this the app would stay locked for good.
+                    feedResult is Outcome.Success -> settings.forgetVersionSeen()
+                }
                 Outcome.Success(newer)
             }
 
