@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
@@ -26,6 +27,9 @@ import java.security.ProviderException
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 @RunWith(RobolectricTestRunner::class)
 class SessionTest {
@@ -205,6 +209,55 @@ class SessionTest {
 
             assertThat((result as Outcome.Failure).error).isInstanceOf(AppError.Unexpected::class.java)
             assertThat(server.requestCount).isEqualTo(0)
+            graph.close()
+        }
+
+    @Test
+    fun `a renewal answered after signing out does not sign the person back in`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val graph = TestGraph(server)
+            signedIn(graph)
+            val asked = CountDownLatch(1)
+            val answer = CountDownLatch(1)
+            server.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        if (!request.url.encodedPath.endsWith("/refresh")) return MockResponse.Builder().code(204).build()
+                        asked.countDown()
+                        answer.await(10, TimeUnit.SECONDS)
+                        return MockResponse.Builder().body(session("access-2", "refresh-2")).build()
+                    }
+                }
+            val renewing = thread { graph.session.refreshBlocking(failedToken = "access-1") }
+            asked.await(10, TimeUnit.SECONDS)
+
+            graph.session.signOut()
+            answer.countDown()
+            renewing.join()
+
+            assertThat(graph.session.user.first()).isNull()
+            assertThat(graph.session.currentAccessToken()).isNull()
+            assertThat(graph.sessionStore.refreshToken()).isNull()
+            graph.close()
+        }
+
+    @Test
+    fun `signing out forgets the session on the phone before asking the server`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val graph = TestGraph(server)
+            signedIn(graph)
+            var tokenWhileAsking: String? = "not asked"
+            server.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        tokenWhileAsking = graph.session.currentAccessToken()
+                        return MockResponse.Builder().code(204).build()
+                    }
+                }
+
+            graph.session.signOut()
+
+            assertThat(tokenWhileAsking).isNull()
             graph.close()
         }
 

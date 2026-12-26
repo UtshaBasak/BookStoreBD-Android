@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.URI
@@ -40,7 +42,9 @@ import kotlin.concurrent.withLock
  * it was given at sign-in, so a refresh token copied off the phone is useless.
  *
  * Renewals are serialised: when several requests fail at once, the first
- * renews the session and the others use its new token.
+ * renews the session and the others use its new token. Each sign-in and
+ * sign-out counts as a change of session ([generation]), so an answer to a
+ * renewal that began before one is dropped: signing out stays signed out.
  */
 @Singleton
 class SessionManager
@@ -59,6 +63,11 @@ class SessionManager
         @Volatile private var accessToken: String? = null
         private val lock = ReentrantLock()
 
+        /** Held while the stored session changes, so a sign-out and a renewal never write over each other. */
+        private val changing = Mutex()
+
+        @Volatile private var generation = 0
+
         /** The path the server checks the signature against: the API prefix and the refresh endpoint. */
         private val refreshPath = URI(config.apiBaseUrl).path.trimEnd('/') + "/" + SessionApi.REFRESH_PATH
 
@@ -74,9 +83,32 @@ class SessionManager
             val refresh = response.refreshToken
             val user = response.user?.let(mappers::user)
             if (token == null || refresh == null || user == null) return null
-            store.save(user, refresh)
-            accessToken = token
+            changing.withLock {
+                store.save(user, refresh)
+                accessToken = token
+                generation++
+            }
             return user
+        }
+
+        /** Keeps the renewed session, unless the one it renews has ended or been replaced since [began]. */
+        private suspend fun carryOn(
+            response: AppSignInResponse,
+            began: Int,
+        ): Renewal {
+            val token = response.token
+            val refresh = response.refreshToken
+            val user = response.user?.let(mappers::user)
+            if (token == null || refresh == null || user == null) return Renewal.Ended
+            return changing.withLock {
+                if (generation == began) {
+                    store.save(user, refresh)
+                    accessToken = token
+                    Renewal.Renewed(token)
+                } else {
+                    Renewal.Unreachable
+                }
+            }
         }
 
         /**
@@ -90,13 +122,16 @@ class SessionManager
             lock.withLock {
                 // Another request renewed the session while this one waited.
                 accessToken?.let { current -> if (current != failedToken) return current }
-                when (val result = refreshNow()) {
+                val began = generation
+                // Nobody signed in: nothing to renew, and nothing to end.
+                if (runBlocking { store.user.first() } == null) return null
+                when (val result = refreshNow(began)) {
                     is Renewal.Renewed -> {
                         result.token
                     }
 
                     Renewal.Ended -> {
-                        endLocally()
+                        end(began)
                         null
                     }
 
@@ -106,9 +141,9 @@ class SessionManager
                 }
             }
 
-        private fun refreshNow(): Renewal =
+        private fun refreshNow(began: Int): Renewal =
             try {
-                exchange()
+                exchange(began)
             } catch (_: IOException) {
                 // No connection: keep the session, and try again next time.
                 Renewal.Unreachable
@@ -124,7 +159,7 @@ class SessionManager
                 Renewal.Unreachable
             }
 
-        private fun exchange(): Renewal {
+        private fun exchange(began: Int): Renewal {
             val refreshToken = runBlocking { store.refreshToken() } ?: return Renewal.Ended
             val timestamp = System.currentTimeMillis().toString()
             val signature = deviceKeys.sign(payload(timestamp, refreshToken)) ?: return Renewal.Ended
@@ -132,8 +167,7 @@ class SessionManager
             val body = response.body()
             return when {
                 response.isSuccessful && body != null -> {
-                    val user = runBlocking { start(body) }
-                    if (user != null) Renewal.Renewed(body.token!!) else Renewal.Ended
+                    runBlocking { carryOn(body, began) }
                 }
 
                 response.code() == HTTP_UNAUTHORIZED -> {
@@ -155,13 +189,16 @@ class SessionManager
             return listOf("POST", refreshPath, timestamp, tokenHash).joinToString("\n").toByteArray()
         }
 
-        /** Signs out: ends the session on the server when it can be reached, and forgets it here either way. */
+        /**
+         * Signs out: forgets the session here at once, then ends it on the server when it can be reached. This
+         * phone first, so a slow server, or closing the app while it answers, never leaves anyone signed in.
+         */
         suspend fun signOut() {
             val refreshToken = refreshToken()
+            withContext(io) { endLocally() }
             if (refreshToken != null) {
                 val _ = runCatching { withContext(io) { sessionApi.signOut(RefreshRequest(refreshToken)) } }
             }
-            endLocally()
         }
 
         /** The account now uses [email]: signed in as before, under the new address. */
@@ -177,16 +214,22 @@ class SessionManager
             }
 
         /** Ends the session on this phone only: after the account was deleted, or the server ended it. */
-        fun endLocally() {
-            accessToken = null
+        fun endLocally() = end(began = null)
+
+        /** Ends the session, but not one that started after [began]. */
+        private fun end(began: Int?) =
             runBlocking {
-                val signedOut = store.user.first()
-                store.clear()
-                signedOut?.let { cache.forgetUser(it.id) }
+                changing.withLock {
+                    if (began != null && began != generation) return@withLock
+                    generation++
+                    accessToken = null
+                    val signedOut = store.user.first()
+                    store.clear()
+                    signedOut?.let { cache.forgetUser(it.id) }
+                    // Without its session the key is of no use, so failing to delete it changes nothing.
+                    val _ = runCatching { deviceKeys.deleteKey() }
+                }
             }
-            // Without its session the key is of no use, so failing to delete it changes nothing.
-            val _ = runCatching { deviceKeys.deleteKey() }
-        }
 
         private sealed interface Renewal {
             data class Renewed(
