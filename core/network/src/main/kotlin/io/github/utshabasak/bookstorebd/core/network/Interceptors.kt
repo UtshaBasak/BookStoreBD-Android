@@ -2,6 +2,7 @@ package io.github.utshabasak.bookstorebd.core.network
 
 import okhttp3.Authenticator
 import okhttp3.CacheControl
+import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
@@ -50,11 +51,16 @@ fun interface SessionRefresher {
     fun refreshBlocking(failedToken: String?): String?
 }
 
-/** Adds the access token to requests, when there is one. */
+/**
+ * Adds the access token to requests to the API at [api], when there is one. A
+ * request to anywhere else, such as a picture on another host, goes without it.
+ */
 class AccessTokenInterceptor(
+    private val api: HttpUrl,
     private val tokens: AccessTokenProvider,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
+        if (!chain.request().url.sameOriginAs(api)) return chain.proceed(chain.request())
         val token = tokens.currentAccessToken() ?: return chain.proceed(chain.request())
         return chain.proceed(chain.request().withToken(token))
     }
@@ -63,21 +69,25 @@ class AccessTokenInterceptor(
 /**
  * On a 401, renews the session once and repeats the request. Concurrent
  * requests share one renewal (the refresher serialises them), and a request
- * that already failed after a renewal is not retried again.
+ * that already failed after a renewal is not retried again. Only the API at
+ * [api] may ask for this: a 401 from another host never gets the token.
  */
 class TokenAuthenticator(
+    private val api: HttpUrl,
     private val refresher: SessionRefresher,
 ) : Authenticator {
     override fun authenticate(
         route: Route?,
         response: Response,
     ): Request? {
-        if (response.priorResponse != null) return null
+        if (response.priorResponse != null || !response.request.url.sameOriginAs(api)) return null
         val failed = response.request.header(AUTHORIZATION)?.removePrefix(BEARER)
         val fresh = refresher.refreshBlocking(failed) ?: return null
         return response.request.withToken(fresh)
     }
 }
+
+private fun HttpUrl.sameOriginAs(other: HttpUrl): Boolean = scheme == other.scheme && host == other.host && port == other.port
 
 private const val AUTHORIZATION = "Authorization"
 private const val BEARER = "Bearer "

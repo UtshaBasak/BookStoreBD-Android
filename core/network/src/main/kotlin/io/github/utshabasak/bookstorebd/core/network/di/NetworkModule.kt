@@ -20,6 +20,7 @@ import io.github.utshabasak.bookstorebd.core.network.UpdateGate
 import io.github.utshabasak.bookstorebd.core.network.UpdateRequiredInterceptor
 import kotlinx.serialization.json.Json
 import okhttp3.Cache
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -85,14 +86,17 @@ object NetworkModule {
     @Singleton
     fun providesApiClient(
         @BaseClient base: OkHttpClient,
+        config: NetworkConfig,
         tokens: AccessTokenProvider,
         refresher: SessionRefresher,
-    ): OkHttpClient =
-        base
+    ): OkHttpClient {
+        val api = config.apiBaseUrl.toHttpUrl()
+        return base
             .newBuilder()
-            .addInterceptor(AccessTokenInterceptor(tokens))
-            .authenticator(TokenAuthenticator(refresher))
+            .addInterceptor(AccessTokenInterceptor(api, tokens))
+            .authenticator(TokenAuthenticator(api, refresher))
             .build()
+    }
 
     @Provides
     @Singleton

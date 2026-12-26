@@ -14,6 +14,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -183,9 +184,9 @@ class NetworkTest {
             val client =
                 OkHttpClient
                     .Builder()
-                    .addInterceptor(AccessTokenInterceptor { token })
+                    .addInterceptor(AccessTokenInterceptor(server.url("/")) { token })
                     .authenticator(
-                        TokenAuthenticator { failed ->
+                        TokenAuthenticator(server.url("/")) { failed ->
                             refreshes.incrementAndGet()
                             assertThat(failed).isEqualTo("old")
                             token = "new"
@@ -202,14 +203,38 @@ class NetworkTest {
         }
 
     @Test
+    fun `the session goes to the API and to no other host`() {
+        val elsewhere = MockWebServer().apply { start() }
+        val answer = MockResponse.Builder().code(401).body("").build()
+        elsewhere.enqueue(answer)
+        elsewhere.enqueue(answer)
+        val refreshes = AtomicInteger()
+        val base = OkHttpClient()
+        val client =
+            NetworkModule.providesApiClient(
+                base,
+                config.copy(apiBaseUrl = server.url("/api/v1/").toString()),
+                { "access" },
+                { "renewed".also { refreshes.incrementAndGet() } },
+            )
+
+        client.newCall(Request.Builder().url(elsewhere.url("/photo.jpg")).build()).execute().close()
+
+        assertThat(elsewhere.requestCount).isEqualTo(1)
+        assertThat(elsewhere.takeRequest().headers["Authorization"]).isNull()
+        assertThat(refreshes.get()).isEqualTo(0)
+        elsewhere.close()
+    }
+
+    @Test
     fun `gives up when the session cannot be renewed`() =
         runTest {
             respond(401, """{"message":"Session expired"}""")
             val client =
                 OkHttpClient
                     .Builder()
-                    .addInterceptor(AccessTokenInterceptor { "old" })
-                    .authenticator(TokenAuthenticator { null })
+                    .addInterceptor(AccessTokenInterceptor(server.url("/")) { "old" })
+                    .authenticator(TokenAuthenticator(server.url("/")) { null })
                     .build()
 
             val error = (apiCall(json) { api(client).cart() } as Outcome.Failure).error
