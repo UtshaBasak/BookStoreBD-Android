@@ -4,6 +4,7 @@
     <string name="feature_wanted_title">Wanted board</string>
     <string name="feature_wanted_open">Still wanted</string>
     <string name="feature_wanted_found">Found</string>
+    <string name="feature_wanted_found_on">Found on %1$s</string>
     <string name="feature_wanted_search">Search the board</string>
     <string name="feature_wanted_most_wanted">Most wanted</string>
     <string name="feature_wanted_newest">Newest</string>

@@ -59,6 +59,8 @@ data class WantedItem(
     val foundBookId: String?,
     val foundBookTitle: String?,
     val createdAt: String?,
+    /** When a seller listed it, once found. */
+    val foundAt: String? = null,
 )
 
 data class WantedQuery(
