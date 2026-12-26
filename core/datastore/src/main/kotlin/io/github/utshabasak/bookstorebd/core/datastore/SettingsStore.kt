@@ -16,15 +16,18 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Settings that belong to the person rather than the session: the theme, and
- * the update check's memory. The language is kept by Android itself (per-app
- * language), so it is not here.
+ * Settings that belong to the person rather than the session, such as the
+ * theme, in a file that is backed up and moves to a new phone; and what belongs
+ * to this installation alone (its id, its push token, the newest version it has
+ * seen, whether it has asked about notifications), in one that is not. The
+ * language is kept by Android itself (per-app language), so it is not here.
  */
 @Singleton
 class SettingsStore
     @Inject
     constructor(
         @SettingsPreferences private val store: DataStore<Preferences>,
+        @DevicePreferences private val device: DataStore<Preferences>,
     ) {
         val theme: Flow<ThemePreference> =
             store.data.map { prefs ->
@@ -42,11 +45,11 @@ class SettingsStore
          * new-device e-mail. It identifies nothing else.
          */
         suspend fun installId(): String {
-            store.data.first()[INSTALL_ID]?.let { return it }
+            device.data.first()[INSTALL_ID]?.let { return it }
             val bytes = ByteArray(INSTALL_ID_BYTES).also(SecureRandom()::nextBytes)
             val fresh = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
             var stored = fresh
-            store.edit { prefs -> stored = prefs[INSTALL_ID] ?: fresh.also { prefs[INSTALL_ID] = it } }
+            device.edit { prefs -> stored = prefs[INSTALL_ID] ?: fresh.also { prefs[INSTALL_ID] = it } }
             return stored
         }
 
@@ -54,10 +57,10 @@ class SettingsStore
          * The highest version code any update check has seen, so a phone that
          * starts offline still knows an update is waiting. Only ever rises.
          */
-        val newestVersionSeen: Flow<Int> = store.data.map { it[NEWEST_VERSION_SEEN] ?: 0 }
+        val newestVersionSeen: Flow<Int> = device.data.map { it[NEWEST_VERSION_SEEN] ?: 0 }
 
         suspend fun sawVersion(versionCode: Int) {
-            store.edit { prefs -> if (versionCode > (prefs[NEWEST_VERSION_SEEN] ?: 0)) prefs[NEWEST_VERSION_SEEN] = versionCode }
+            device.edit { prefs -> if (versionCode > (prefs[NEWEST_VERSION_SEEN] ?: 0)) prefs[NEWEST_VERSION_SEEN] = versionCode }
         }
 
         /**
@@ -82,10 +85,10 @@ class SettingsStore
          * person. It is asked once; after that the cards on the notification
          * and message lists are the way to turn them on.
          */
-        val notificationsAsked: Flow<Boolean> = store.data.map { it[NOTIFICATIONS_ASKED] ?: false }
+        val notificationsAsked: Flow<Boolean> = device.data.map { it[NOTIFICATIONS_ASKED] ?: false }
 
         suspend fun setNotificationsAsked() {
-            store.edit { it[NOTIFICATIONS_ASKED] = true }
+            device.edit { it[NOTIFICATIONS_ASKED] = true }
         }
 
         /** How the wishlist is ordered, by name; null until the person picks one. */
@@ -114,23 +117,25 @@ class SettingsStore
          * server again on each start, so the server knows the phone is still
          * there. Removed on signing out.
          */
-        suspend fun pushToken(): String? = store.data.first()[PUSH_TOKEN]
+        suspend fun pushToken(): String? = device.data.first()[PUSH_TOKEN]
 
         suspend fun setPushToken(token: String?) {
-            store.edit { if (token == null) it.remove(PUSH_TOKEN) else it[PUSH_TOKEN] = token }
+            device.edit { if (token == null) it.remove(PUSH_TOKEN) else it[PUSH_TOKEN] = token }
         }
 
-        private companion object {
+        internal companion object {
+            private val REMEMBER_SEARCHES = booleanPreferencesKey("remember_searches")
+            private val REMEMBER_VIEWED = booleanPreferencesKey("remember_viewed")
+            private val THEME = stringPreferencesKey("theme")
+            private val WISHLIST_SORT = stringPreferencesKey("wishlist_sort")
+            private val PROFILE_MODE = stringPreferencesKey("profile_mode")
+            private val VOICE_LANGUAGE = stringPreferencesKey("voice_language")
+            private const val INSTALL_ID_BYTES = 24
+
+            // In the device file.
             val PUSH_TOKEN = stringPreferencesKey("push_token")
             val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
-            val REMEMBER_SEARCHES = booleanPreferencesKey("remember_searches")
-            val REMEMBER_VIEWED = booleanPreferencesKey("remember_viewed")
-            val THEME = stringPreferencesKey("theme")
-            val WISHLIST_SORT = stringPreferencesKey("wishlist_sort")
-            val PROFILE_MODE = stringPreferencesKey("profile_mode")
-            val VOICE_LANGUAGE = stringPreferencesKey("voice_language")
             val INSTALL_ID = stringPreferencesKey("install_id")
             val NEWEST_VERSION_SEEN = intPreferencesKey("newest_version_seen")
-            const val INSTALL_ID_BYTES = 24
         }
     }

@@ -91,7 +91,7 @@ class MessageNotificationTest {
     @Test
     fun `Android is asked about notifications once`() =
         runTest {
-            val settings = SettingsStore(InMemoryPreferences())
+            val settings = SettingsStore(InMemoryPreferences(), InMemoryPreferences())
 
             assertThat(settings.notificationsAsked.first()).isFalse()
             settings.setNotificationsAsked()

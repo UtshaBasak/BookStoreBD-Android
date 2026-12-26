@@ -100,7 +100,7 @@ class TestGraph(
     val cache = ResponseCache(database.cachedResponses(), json)
     val keys = SoftwareDeviceKeys()
     val sessionStore = SessionStore(InMemoryPreferences(), ReversingCipher())
-    val settings = SettingsStore(InMemoryPreferences())
+    val settings = SettingsStore(InMemoryPreferences(), InMemoryPreferences())
     val gate = UpdateGate()
     private val dispatcher = UnconfinedTestDispatcher()
     val base = NetworkModule.providesBaseClient(config, gate, context)
