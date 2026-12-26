@@ -312,6 +312,21 @@ class OrdersTest {
     }
 
     @Test
+    fun `the return form carries the first day the books' returns end`() {
+        val lines =
+            listOf(
+                line("a", OrderStatus.Delivered, returnableUntil = "2026-11-12T10:00:00Z"),
+                line("b", OrderStatus.Delivered, returnableUntil = "2026-11-10T10:00:00Z"),
+            )
+
+        val route = returnOf("ORDER00000000001", lines)
+        val vm = ReturnViewModel(route, mockk(relaxed = true), mockk(relaxed = true))
+
+        assertThat(route.lineIds).containsExactly("a", "b").inOrder()
+        assertThat(vm.uiState.value.until).isEqualTo("2026-11-10T10:00:00Z")
+    }
+
+    @Test
     fun `a refund number typed on a Bangla keyboard is sent as the shop reads it`() =
         runTest {
             val draft = slot<ReturnDraft>()

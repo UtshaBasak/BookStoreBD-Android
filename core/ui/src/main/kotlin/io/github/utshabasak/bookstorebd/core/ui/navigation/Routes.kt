@@ -114,6 +114,8 @@ data class CatalogueRoute(
     val orderNumber: String,
     val lineIds: List<String>,
     val titles: List<String>,
+    /** The last day it can be asked for, as the shop gives it; null when not known. */
+    val until: String? = null,
 ) : NavKey
 
 /** Writing or editing a review of a book (`book`) or a rating of a seller (`seller`). */

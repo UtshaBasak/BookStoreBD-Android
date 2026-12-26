@@ -105,4 +105,6 @@
     </plurals>
     <string name="feature_orders_line_second_hand">পুরনো বই</string>
     <string name="feature_orders_free">ফ্রি</string>
+    <string name="feature_orders_return_until">%1$s পর্যন্ত অনুরোধ করতে পারবেন।</string>
+    <string name="feature_orders_return_where">কোথায় পাঠাতে হবে, তা আমরা আপনাকে ই-মেইল করেছি।</string>
 </resources>
