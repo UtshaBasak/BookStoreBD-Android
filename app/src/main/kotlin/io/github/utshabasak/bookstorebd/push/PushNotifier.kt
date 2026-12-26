@@ -111,7 +111,7 @@ class PushNotifier
             )
         }
 
-        /** "Reply", typed in the notification itself. */
+        /** "Reply", typed in the notification itself. Like Mark as read, only once the phone is unlocked (Android 12 and newer). */
         private fun replyAction(
             email: String,
             name: String,
@@ -126,6 +126,7 @@ class PushNotifier
                 .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
                 .setShowsUserInterface(false)
                 .setAllowGeneratedReplies(false)
+                .setAuthenticationRequired(true)
                 .build()
         }
 
@@ -140,6 +141,7 @@ class PushNotifier
                     broadcast(MessageActionReceiver.ACTION_MARK_READ, email, name, PendingIntent.FLAG_IMMUTABLE),
                 ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
                 .setShowsUserInterface(false)
+                .setAuthenticationRequired(true)
                 .build()
 
         private fun broadcast(
