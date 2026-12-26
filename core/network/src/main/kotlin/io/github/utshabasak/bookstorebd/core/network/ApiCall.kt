@@ -75,7 +75,8 @@ fun errorFrom(
         }
 
         status >= HTTP_SERVER_ERROR -> {
-            AppError.Server(status)
+            // Only "not available" (503) is written for people; any other failure's words are the server's own business.
+            AppError.Server(status, message.takeIf { status == HTTP_UNAVAILABLE })
         }
 
         else -> {
@@ -106,3 +107,4 @@ private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_UPGRADE_REQUIRED = 426
 private const val HTTP_TOO_MANY = 429
 private const val HTTP_SERVER_ERROR = 500
+private const val HTTP_UNAVAILABLE = 503

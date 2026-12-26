@@ -116,6 +116,19 @@ class NetworkTest {
         }
 
     @Test
+    fun `a service that is off says so in the shop's words, and a fault does not`() =
+        runTest {
+            respond(503, """{"message":"Codes cannot be sent right now."}""")
+            respond(500, """{"message":"Cast to ObjectId failed"}""")
+
+            val off = (apiCall(json) { api().cart() } as Outcome.Failure).error
+            val fault = (apiCall(json) { api().cart() } as Outcome.Failure).error
+
+            assertThat(off).isEqualTo(AppError.Server(503, "Codes cannot be sent right now."))
+            assertThat(fault).isEqualTo(AppError.Server(500))
+        }
+
+    @Test
     fun `a card's cart button sends no quantity, so copies already in the cart stay`() =
         runTest {
             respond(200, "[]")

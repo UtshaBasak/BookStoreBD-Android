@@ -222,7 +222,7 @@ fun errorMessage(error: AppError): String =
         AppError.CaptchaRequired -> stringResource(R.string.core_ui_error_captcha)
         is AppError.RateLimited -> error.message ?: stringResource(R.string.core_ui_error_rate_limited)
         is AppError.Rejected -> error.fieldErrors.values.firstOrNull() ?: error.message ?: stringResource(R.string.core_ui_error_generic)
-        is AppError.Server -> stringResource(R.string.core_ui_error_server)
+        is AppError.Server -> error.message ?: stringResource(R.string.core_ui_error_server)
         is AppError.Unexpected -> stringResource(R.string.core_ui_error_generic)
     }
 
