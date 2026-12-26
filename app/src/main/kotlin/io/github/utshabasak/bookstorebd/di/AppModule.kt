@@ -3,6 +3,7 @@ package io.github.utshabasak.bookstorebd.di
 import android.content.Context
 import android.os.Build
 import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import dagger.Module
@@ -10,8 +11,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import io.github.utshabasak.bookstorebd.BuildConfig
 import io.github.utshabasak.bookstorebd.core.common.AppBuildInfo
+import io.github.utshabasak.bookstorebd.core.data.session.SignOutCleanUp
 import io.github.utshabasak.bookstorebd.core.network.NetworkConfig
 import okhttp3.OkHttpClient
 import java.util.Locale
@@ -52,7 +55,10 @@ object AppModule {
             shareUrl = BuildConfig.SHARE_URL,
         )
 
-    /** Chat photos are served only to the two people in the conversation, so they load with the session. */
+    /**
+     * Chat photos are served only to the two people in the conversation, so they load with the session, and are
+     * held in memory alone: nothing of a conversation is left in the phone's storage.
+     */
     @Provides
     @Singleton
     @PrivateImages
@@ -63,8 +69,24 @@ object AppModule {
         ImageLoader
             .Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { client.get() })) }
+            .diskCache(null)
             .crossfade(true)
             .build()
+
+    /**
+     * On signing out, the chat photos in memory go, and so does the picture cache on disk: versions before
+     * 0.11.0 kept chat photos there beside the covers, which load again when they are next shown.
+     */
+    @Provides
+    @IntoSet
+    fun providesPictureCleanUp(
+        @ApplicationContext context: Context,
+        @PrivateImages privateImages: dagger.Lazy<ImageLoader>,
+    ): SignOutCleanUp =
+        SignOutCleanUp {
+            privateImages.get().memoryCache?.clear()
+            SingletonImageLoader.get(context).diskCache?.clear()
+        }
 
     /** "Samsung SM-A155F", or the model alone when it already names its maker ("Pixel 9" stays as it is). */
     private fun deviceName(): String {
