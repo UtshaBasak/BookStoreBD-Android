@@ -3,6 +3,7 @@ package io.github.utshabasak.bookstorebd.core.ui.navigation
 import androidx.navigation3.runtime.NavKey
 import io.github.utshabasak.bookstorebd.core.model.BookType
 import io.github.utshabasak.bookstorebd.core.model.CatalogueSort
+import io.github.utshabasak.bookstorebd.core.model.SetupItem
 import java.net.URLDecoder
 
 /**
@@ -39,6 +40,8 @@ private fun singleSegment(
 ): NavKey? =
     when (segment) {
         "profile" if fragment == "invite" -> InviteRoute
+        "profile" if fragment == "notification-settings" -> NotificationSettingsRoute
+        "update-profile" if fragment == "bkash" -> EditProfileRoute(SetupItem.Bkash.name)
         "filter" -> catalogueFor(query)
         "wanted" -> WantedRoute(ask = query["ask"]?.takeIf { it.isNotBlank() })
         "add-book" -> ListBookRoute(query["title"].orEmpty(), query["author"].orEmpty(), query["isbn"].orEmpty())
