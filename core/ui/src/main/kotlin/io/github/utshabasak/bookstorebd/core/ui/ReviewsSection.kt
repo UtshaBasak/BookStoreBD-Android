@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.utshabasak.bookstorebd.core.designsystem.theme.BookStoreTheme
+import io.github.utshabasak.bookstorebd.core.model.REPORT_REASON_LIMIT
 import io.github.utshabasak.bookstorebd.core.model.Review
 import io.github.utshabasak.bookstorebd.core.model.ReviewBlock
 import io.github.utshabasak.bookstorebd.core.model.ReviewPage
@@ -280,6 +281,7 @@ private fun ReviewItem(
             confirm = R.string.core_ui_reviews_report,
             initial = "",
             requireText = false,
+            limit = REPORT_REASON_LIMIT,
             onConfirm = { reason ->
                 reporting = false
                 actions.onReport(review, reason)
@@ -295,6 +297,7 @@ private fun ReviewItem(
             confirm = R.string.core_ui_reviews_reply_send,
             initial = review.reply?.body.orEmpty(),
             requireText = true,
+            limit = REPLY_LIMIT,
             onConfirm = { text ->
                 replying = false
                 actions.onReply(review, text)
@@ -312,6 +315,7 @@ private fun TextDialog(
     confirm: Int,
     initial: String,
     requireText: Boolean,
+    limit: Int,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -324,7 +328,7 @@ private fun TextDialog(
                 body?.let { Text(stringResource(it)) }
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it.take(TEXT_LIMIT) },
+                    onValueChange = { text = it.take(limit) },
                     label = { Text(stringResource(label)) },
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth(),
@@ -339,7 +343,7 @@ private fun TextDialog(
 }
 
 private const val SHOWN_REVIEWS = 5
-private const val TEXT_LIMIT = 2000
+private const val REPLY_LIMIT = 2000
 
 /** Why there is no way to write a review, said plainly rather than left blank, as on the website. */
 @Composable
