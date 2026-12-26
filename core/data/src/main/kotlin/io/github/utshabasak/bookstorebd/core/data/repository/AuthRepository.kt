@@ -29,6 +29,8 @@ import io.github.utshabasak.bookstorebd.core.network.dto.VerifyOtpRequest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -56,8 +58,9 @@ class AuthRepository
             password: String,
             captchaToken: String?,
         ): Outcome<SignInOutcome> {
-            val device = device(newKey = true)
-            return outcome(email) { sessionApi.signIn(AppSignInRequest(email.trim(), password, captchaToken, device)) }
+            return outcome(email, newKey = true) { device ->
+                sessionApi.signIn(AppSignInRequest(email.trim(), password, captchaToken, device))
+            }
         }
 
         /** Finishes a two-step sign-in with the e-mailed code, on the key made at the first step. */
@@ -65,8 +68,9 @@ class AuthRepository
             email: String,
             code: String,
         ): Outcome<SignInOutcome> {
-            val device = device(newKey = false)
-            return outcome(email) { sessionApi.verifySignIn(AppVerifySignInRequest(email.trim(), code.trim(), device)) }
+            return outcome(email, newKey = false) { device ->
+                sessionApi.verifySignIn(AppVerifySignInRequest(email.trim(), code.trim(), device))
+            }
         }
 
         suspend fun googleNonce(): Outcome<String> = apiCall(json) { sessionApi.nonce() }.map { it.nonce }
@@ -75,8 +79,9 @@ class AuthRepository
             idToken: String,
             nonce: String,
         ): Outcome<SignInOutcome> {
-            val device = device(newKey = true)
-            return outcome(email = "") { sessionApi.googleSignIn(AppGoogleSignInRequest(idToken, nonce, device)) }
+            return outcome(email = "", newKey = true) { device ->
+                sessionApi.googleSignIn(AppGoogleSignInRequest(idToken, nonce, device))
+            }
         }
 
         /** Sends the sign-up code. The answer is the same whether or not the address is free. */
@@ -97,8 +102,9 @@ class AuthRepository
             email: String,
             password: String,
         ): Outcome<SignInOutcome> {
-            val device = device(newKey = true)
-            return outcome(email) { sessionApi.signUp(AppSignUpRequest(username.trim(), email.trim(), password, device)) }
+            return outcome(email, newKey = true) { device ->
+                sessionApi.signUp(AppSignUpRequest(username.trim(), email.trim(), password, device))
+            }
         }
 
         suspend fun sendResetCode(
@@ -133,24 +139,37 @@ class AuthRepository
             return apiCall(json) { api.signOutOthers(RefreshRequest(token)) }.map { it.ended }
         }
 
+        /**
+         * Sends one sign-in request for this phone and keeps the session it starts.
+         * A keystore that cannot make or use the phone's key is an error to show,
+         * like any other, rather than one that stops the app.
+         */
         private suspend fun outcome(
             email: String,
-            call: suspend () -> AppSignInResponse,
+            newKey: Boolean,
+            call: suspend (AppDeviceDto) -> AppSignInResponse,
         ): Outcome<SignInOutcome> =
-            when (val result = apiCall(json, credentials = true) { call() }) {
-                is Outcome.Failure -> {
-                    result
+            try {
+                val device = device(newKey)
+                when (val result = apiCall(json, credentials = true) { call(device) }) {
+                    is Outcome.Failure -> result
+                    is Outcome.Success -> signedIn(email, result.value)
                 }
+            } catch (failed: GeneralSecurityException) {
+                Outcome.Failure(AppError.Unexpected(failed))
+            } catch (failed: ProviderException) {
+                Outcome.Failure(AppError.Unexpected(failed))
+            }
 
-                is Outcome.Success -> {
-                    val body = result.value
-                    if (body.twoFactor) {
-                        Outcome.Success(SignInOutcome.CodeSent(email = body.email ?: email.trim(), sentTo = body.sentTo.orEmpty()))
-                    } else {
-                        session.start(body)?.let { Outcome.Success(SignInOutcome.SignedIn(it)) }
-                            ?: Outcome.Failure(AppError.Rejected(status = 200, message = null))
-                    }
-                }
+        private suspend fun signedIn(
+            email: String,
+            body: AppSignInResponse,
+        ): Outcome<SignInOutcome> =
+            if (body.twoFactor) {
+                Outcome.Success(SignInOutcome.CodeSent(email = body.email ?: email.trim(), sentTo = body.sentTo.orEmpty()))
+            } else {
+                session.start(body)?.let { Outcome.Success(SignInOutcome.SignedIn(it)) }
+                    ?: Outcome.Failure(AppError.Rejected(status = 200, message = null))
             }
 
         /** The phone, as a sign-in request describes it. Making a keystore key takes a moment, so not on the main thread. */

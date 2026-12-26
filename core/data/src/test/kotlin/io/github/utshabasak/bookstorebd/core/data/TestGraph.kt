@@ -44,7 +44,11 @@ class SoftwareDeviceKeys : DeviceKeys {
     var pair: KeyPair? = null
     var created = 0
 
+    /** What the keystore answers with instead of working, when it is set. */
+    var failure: Exception? = null
+
     override fun createKey(): String {
+        failure?.let { throw it }
         created++
         pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
         return publicKey()!!
@@ -53,6 +57,7 @@ class SoftwareDeviceKeys : DeviceKeys {
     override fun publicKey(): String? = pair?.public?.encoded?.let(Base64.getEncoder()::encodeToString)
 
     override fun sign(payload: ByteArray): String? {
+        failure?.let { throw it }
         val key = pair?.private ?: return null
         return Base64.getEncoder().encodeToString(
             Signature.getInstance("SHA256withECDSA").apply { initSign(key) }.run {

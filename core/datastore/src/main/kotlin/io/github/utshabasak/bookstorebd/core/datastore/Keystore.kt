@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.GeneralSecurityException
+import java.security.InvalidKeyException
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
@@ -37,7 +38,11 @@ interface DeviceKeys {
     /** The current key's public half, or null when there is none. */
     fun publicKey(): String?
 
-    /** Signs [payload] with the private key: base64 of a DER-encoded ECDSA signature. Null with no key. */
+    /**
+     * Signs [payload] with the private key: base64 of a DER-encoded ECDSA signature. Null with no key.
+     * Throws InvalidKeyException or UnrecoverableKeyException when the key can never be used again, and
+     * another GeneralSecurityException or a ProviderException when the keystore failed this time.
+     */
     fun sign(payload: ByteArray): String?
 
     fun deleteKey()
@@ -60,8 +65,14 @@ class KeystoreSecretCipher
         private val keyStore: KeyStore by lazy { KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) } }
 
         override fun encrypt(plain: String): String {
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, key())
+            val cipher =
+                try {
+                    encryptor()
+                } catch (_: InvalidKeyException) {
+                    // A key that can no longer be used only ever protected a session that is over: make another.
+                    keyStore.deleteEntry(ALIAS)
+                    encryptor()
+                }
             val sealed = cipher.iv + cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
             return Base64.encodeToString(sealed, Base64.NO_WRAP)
         }
@@ -77,6 +88,8 @@ class KeystoreSecretCipher
             } catch (_: IllegalArgumentException) {
                 null
             }
+
+        private fun encryptor(): Cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key()) }
 
         private fun existingKey(): SecretKey? = (keyStore.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
 

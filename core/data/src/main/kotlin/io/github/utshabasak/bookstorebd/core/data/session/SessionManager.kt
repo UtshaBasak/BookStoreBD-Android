@@ -21,7 +21,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.URI
+import java.security.GeneralSecurityException
+import java.security.InvalidKeyException
 import java.security.MessageDigest
+import java.security.ProviderException
+import java.security.UnrecoverableKeyException
 import java.util.concurrent.locks.ReentrantLock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -102,30 +106,43 @@ class SessionManager
                 }
             }
 
-        private fun refreshNow(): Renewal {
-            val refreshToken = runBlocking { store.refreshToken() } ?: return Renewal.Ended
-            val timestamp = System.currentTimeMillis().toString()
-            val signature = deviceKeys.sign(payload(timestamp, refreshToken)) ?: return Renewal.Ended
-            return try {
-                val response = sessionApi.refresh(RefreshRequest(refreshToken), timestamp, signature).execute()
-                val body = response.body()
-                when {
-                    response.isSuccessful && body != null -> {
-                        val user = runBlocking { start(body) }
-                        if (user != null) Renewal.Renewed(body.token!!) else Renewal.Ended
-                    }
-
-                    response.code() == HTTP_UNAUTHORIZED -> {
-                        Renewal.Ended
-                    }
-
-                    else -> {
-                        Renewal.Unreachable
-                    }
-                }
+        private fun refreshNow(): Renewal =
+            try {
+                exchange()
             } catch (_: IOException) {
                 // No connection: keep the session, and try again next time.
                 Renewal.Unreachable
+            } catch (_: InvalidKeyException) {
+                // The phone can never use the key again, so the session cannot be renewed: sign in afresh.
+                Renewal.Ended
+            } catch (_: UnrecoverableKeyException) {
+                Renewal.Ended
+            } catch (_: GeneralSecurityException) {
+                // The keystore is busy or restarting. The key may still be good, so the session is kept.
+                Renewal.Unreachable
+            } catch (_: ProviderException) {
+                Renewal.Unreachable
+            }
+
+        private fun exchange(): Renewal {
+            val refreshToken = runBlocking { store.refreshToken() } ?: return Renewal.Ended
+            val timestamp = System.currentTimeMillis().toString()
+            val signature = deviceKeys.sign(payload(timestamp, refreshToken)) ?: return Renewal.Ended
+            val response = sessionApi.refresh(RefreshRequest(refreshToken), timestamp, signature).execute()
+            val body = response.body()
+            return when {
+                response.isSuccessful && body != null -> {
+                    val user = runBlocking { start(body) }
+                    if (user != null) Renewal.Renewed(body.token!!) else Renewal.Ended
+                }
+
+                response.code() == HTTP_UNAUTHORIZED -> {
+                    Renewal.Ended
+                }
+
+                else -> {
+                    Renewal.Unreachable
+                }
             }
         }
 
@@ -140,7 +157,7 @@ class SessionManager
 
         /** Signs out: ends the session on the server when it can be reached, and forgets it here either way. */
         suspend fun signOut() {
-            val refreshToken = store.refreshToken()
+            val refreshToken = refreshToken()
             if (refreshToken != null) {
                 val _ = runCatching { withContext(io) { sessionApi.signOut(RefreshRequest(refreshToken)) } }
             }
@@ -151,7 +168,13 @@ class SessionManager
         suspend fun changeEmail(email: String) = store.changeEmail(email)
 
         /** The refresh token, for "sign out everywhere else", which keeps this session. */
-        suspend fun refreshToken(): String? = store.refreshToken()
+        suspend fun refreshToken(): String? =
+            try {
+                store.refreshToken()
+            } catch (_: ProviderException) {
+                // The keystore failed this time: whoever asked carries on without it, and signing out still works.
+                null
+            }
 
         /** Ends the session on this phone only: after the account was deleted, or the server ended it. */
         fun endLocally() {
@@ -161,7 +184,8 @@ class SessionManager
                 store.clear()
                 signedOut?.let { cache.forgetUser(it.id) }
             }
-            deviceKeys.deleteKey()
+            // Without its session the key is of no use, so failing to delete it changes nothing.
+            val _ = runCatching { deviceKeys.deleteKey() }
         }
 
         private sealed interface Renewal {
