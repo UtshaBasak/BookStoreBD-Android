@@ -3,14 +3,10 @@ package io.github.utshabasak.bookstorebd.core.data.util
 import android.content.Context
 import androidx.core.app.LocaleManagerCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.utshabasak.bookstorebd.core.common.RequestLanguage
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
-
-/** The language the app is showing, as the server names it: `bn` or `en`. */
-fun interface RequestLanguage {
-    fun tag(): String
-}
 
 /**
  * The language chosen in the app, or the phone's when the app follows it.

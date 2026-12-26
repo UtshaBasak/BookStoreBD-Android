@@ -15,6 +15,7 @@ import io.github.utshabasak.bookstorebd.core.network.dto.FlagRequest
 import io.github.utshabasak.bookstorebd.core.network.dto.InviteListDto
 import io.github.utshabasak.bookstorebd.core.network.dto.InviteRequest
 import io.github.utshabasak.bookstorebd.core.network.dto.InviteSentDto
+import io.github.utshabasak.bookstorebd.core.network.dto.LanguageDto
 import io.github.utshabasak.bookstorebd.core.network.dto.LeaveWantedDto
 import io.github.utshabasak.bookstorebd.core.network.dto.MessageDto
 import io.github.utshabasak.bookstorebd.core.network.dto.OrderDetailDto
@@ -59,6 +60,12 @@ interface AccountApi {
     suspend fun setTwoFactor(
         @Body body: TwoFactorRequest,
     ): TwoFactorDto
+
+    /** The language the account's e-mails and notifications are written in. */
+    @PUT("user/me/language")
+    suspend fun setLanguage(
+        @Body body: LanguageDto,
+    ): LanguageDto
 
     @GET("user/me/invites")
     suspend fun invites(): InviteListDto

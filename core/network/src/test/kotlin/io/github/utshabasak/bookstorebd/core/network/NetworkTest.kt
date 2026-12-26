@@ -45,7 +45,7 @@ class NetworkTest {
         Retrofit
             .Builder()
             .baseUrl(server.url("/api/v1/"))
-            .client(client.newBuilder().addInterceptor(ClientHeadersInterceptor(server.url("/"), config)).build())
+            .client(client.newBuilder().addInterceptor(ClientHeadersInterceptor(server.url("/"), config) { "bn" }).build())
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(BookStoreApi::class.java)
@@ -76,6 +76,7 @@ class NetworkTest {
 
             val request = server.takeRequest()
             assertThat(request.headers["X-Client"]).isEqualTo("android/10203")
+            assertThat(request.headers["Accept-Language"]).isEqualTo("bn")
             assertThat(request.headers["User-Agent"]).isEqualTo("BookStoreBD-Android/1.2.3 (10203; Android 17; Pixel 9)")
         }
 
@@ -83,13 +84,14 @@ class NetworkTest {
     fun `other hosts are not told what phone it is`() {
         val elsewhere = MockWebServer().apply { start() }
         elsewhere.enqueue(MockResponse.Builder().body("").build())
-        val client = OkHttpClient.Builder().addInterceptor(ClientHeadersInterceptor(server.url("/"), config)).build()
+        val client = OkHttpClient.Builder().addInterceptor(ClientHeadersInterceptor(server.url("/"), config) { "bn" }).build()
 
         client.newCall(Request.Builder().url(elsewhere.url("/cover.jpg")).build()).execute().close()
 
         val headers = elsewhere.takeRequest().headers
         assertThat(headers["User-Agent"]).isEqualTo("BookStoreBD-Android/1.2.3")
         assertThat(headers["X-Client"]).isNull()
+        assertThat(headers["Accept-Language"]).isNull()
         elsewhere.close()
     }
 

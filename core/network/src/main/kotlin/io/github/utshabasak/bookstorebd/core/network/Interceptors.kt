@@ -1,5 +1,6 @@
 package io.github.utshabasak.bookstorebd.core.network
 
+import io.github.utshabasak.bookstorebd.core.common.RequestLanguage
 import okhttp3.Authenticator
 import okhttp3.CacheControl
 import okhttp3.HttpUrl
@@ -17,6 +18,7 @@ import okhttp3.Route
 class ClientHeadersInterceptor(
     private val api: HttpUrl,
     private val config: NetworkConfig,
+    private val language: RequestLanguage,
 ) : Interceptor {
     private val userAgent =
         "BookStoreBD-Android/${config.versionName} (${config.versionCode}; Android ${config.androidRelease}; ${config.deviceName.ascii()})"
@@ -40,6 +42,8 @@ class ClientHeadersInterceptor(
             .header("X-Client", "android/${config.versionCode}")
             .header("User-Agent", userAgent)
             .header("Accept", "application/json")
+            // The app's language, not the phone's: the shop answers in it.
+            .apply { if (request.header("Accept-Language") == null) header("Accept-Language", language.tag()) }
             .build()
 
     // Header values must be ASCII; a phone's name may not be.

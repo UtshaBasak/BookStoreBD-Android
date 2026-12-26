@@ -6,13 +6,13 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import io.github.utshabasak.bookstorebd.core.common.RequestLanguage
 import io.github.utshabasak.bookstorebd.core.data.session.SessionManager
 import io.github.utshabasak.bookstorebd.core.data.session.SignOutCleanUp
 import io.github.utshabasak.bookstorebd.core.data.session.UserSession
 import io.github.utshabasak.bookstorebd.core.data.util.AppRequestLanguage
 import io.github.utshabasak.bookstorebd.core.data.util.ConnectivityNetworkMonitor
 import io.github.utshabasak.bookstorebd.core.data.util.NetworkMonitor
-import io.github.utshabasak.bookstorebd.core.data.util.RequestLanguage
 import io.github.utshabasak.bookstorebd.core.network.AccessTokenProvider
 import io.github.utshabasak.bookstorebd.core.network.SessionRefresher
 import io.github.utshabasak.bookstorebd.core.network.di.BaseClient

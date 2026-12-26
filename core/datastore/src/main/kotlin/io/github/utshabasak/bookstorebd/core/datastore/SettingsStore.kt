@@ -64,6 +64,13 @@ class SettingsStore
             device.edit { prefs -> if (versionCode > (prefs[NEWEST_VERSION_SEEN] ?: 0)) prefs[NEWEST_VERSION_SEEN] = versionCode }
         }
 
+        /** The language the shop was last told, for a signed-in account; null before the first time. */
+        suspend fun languageTold(): String? = device.data.first()[LANGUAGE_TOLD]
+
+        suspend fun setLanguageTold(tag: String) {
+            device.edit { it[LANGUAGE_TOLD] = tag }
+        }
+
         /** The release seen was withdrawn: no newer version is waiting. */
         suspend fun forgetVersionSeen() {
             device.edit { it.remove(NEWEST_VERSION_SEEN) }
@@ -139,6 +146,7 @@ class SettingsStore
             private const val INSTALL_ID_BYTES = 24
 
             // In the device file.
+            private val LANGUAGE_TOLD = stringPreferencesKey("language_told")
             val PUSH_TOKEN = stringPreferencesKey("push_token")
             val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
             val INSTALL_ID = stringPreferencesKey("install_id")

@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -56,6 +57,8 @@ class MainActivity : AppCompatActivity() {
         splash.setKeepOnScreenCondition { appViewModel.theme.value == null }
         if (savedInstanceState == null) openFrom(intent)
         AppShortcut.publish(this)
+        // A switch of language starts the activity again, so this hears of each one.
+        appViewModel.languageShown(chosen = !AppCompatDelegate.getApplicationLocales().isEmpty)
         setContent {
             val theme by appViewModel.theme.collectAsStateWithLifecycle()
             val dark =
