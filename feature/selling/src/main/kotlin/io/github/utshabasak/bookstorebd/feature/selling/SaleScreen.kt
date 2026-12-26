@@ -50,6 +50,7 @@ import io.github.utshabasak.bookstorebd.core.model.Order
 import io.github.utshabasak.bookstorebd.core.model.OrderLine
 import io.github.utshabasak.bookstorebd.core.model.OrderStatus
 import io.github.utshabasak.bookstorebd.core.model.Pricing
+import io.github.utshabasak.bookstorebd.core.ui.CancellationDetails
 import io.github.utshabasak.bookstorebd.core.ui.ErrorState
 import io.github.utshabasak.bookstorebd.core.ui.SkeletonBlock
 import io.github.utshabasak.bookstorebd.core.ui.SkeletonScreen
@@ -205,13 +206,7 @@ private fun LineRow(line: OrderLine) {
                 style = MaterialTheme.typography.bodySmall,
                 color = BookStoreTheme.colors.textMuted,
             )
-            if (line.isCancelled) {
-                Text(
-                    statusText(OrderStatus.Cancelled),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
+            if (line.isCancelled) CancellationDetails(line)
         }
         Text(formatTaka(line.lineTotal, locale), style = MaterialTheme.typography.titleSmall)
     }
