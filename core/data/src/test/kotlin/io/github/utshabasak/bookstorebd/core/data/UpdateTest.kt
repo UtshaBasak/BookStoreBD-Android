@@ -15,6 +15,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import okhttp3.Request
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -143,6 +144,25 @@ class UpdateTest {
             answer(503, "{}", 503, "")
 
             assertThat(repository(graph).updateRequired.first()).isTrue()
+        }
+
+    @Test
+    fun `only the shop's server can say this version is too old`() =
+        runTest {
+            val graph = TestGraph(server)
+            val elsewhere = MockWebServer().apply { start() }
+            elsewhere.enqueue(MockResponse.Builder().code(426).body("").build())
+
+            graph.base
+                .newCall(Request.Builder().url(elsewhere.url("/cover.jpg")).build())
+                .execute()
+                .close()
+            assertThat(graph.gate.updateRequired.value).isFalse()
+
+            server.enqueue(MockResponse.Builder().code(426).body("{}").build())
+            val _ = runCatching { graph.api.appConfig() }
+            assertThat(graph.gate.updateRequired.value).isTrue()
+            elsewhere.close()
         }
 
     @Test

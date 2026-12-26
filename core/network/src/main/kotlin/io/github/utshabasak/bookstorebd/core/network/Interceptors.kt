@@ -87,7 +87,7 @@ class TokenAuthenticator(
     }
 }
 
-private fun HttpUrl.sameOriginAs(other: HttpUrl): Boolean = scheme == other.scheme && host == other.host && port == other.port
+internal fun HttpUrl.sameOriginAs(other: HttpUrl): Boolean = scheme == other.scheme && host == other.host && port == other.port
 
 private const val AUTHORIZATION = "Authorization"
 private const val BEARER = "Bearer "
