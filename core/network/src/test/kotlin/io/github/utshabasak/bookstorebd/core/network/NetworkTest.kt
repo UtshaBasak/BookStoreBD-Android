@@ -20,6 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class NetworkTest {
@@ -224,6 +225,23 @@ class NetworkTest {
         assertThat(elsewhere.takeRequest().headers["Authorization"]).isNull()
         assertThat(refreshes.get()).isEqualTo(0)
         elsewhere.close()
+    }
+
+    @Test
+    fun `a slow download is given all the time it needs while it keeps moving`() {
+        server.enqueue(
+            MockResponse
+                .Builder()
+                .body("x".repeat(40))
+                .throttleBody(10, 200, TimeUnit.MILLISECONDS)
+                .build(),
+        )
+        val base = OkHttpClient.Builder().callTimeout(300, TimeUnit.MILLISECONDS).build()
+        var received = 0
+
+        BaseClientCall(base).stream(server.url("/app.apk").toString()) { input, _ -> received = input.readBytes().size }
+
+        assertThat(received).isEqualTo(40)
     }
 
     @Test
