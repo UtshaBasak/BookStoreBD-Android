@@ -16,6 +16,7 @@ import io.github.utshabasak.bookstorebd.core.ui.navigation.Navigator
 import io.github.utshabasak.bookstorebd.core.ui.navigation.ResetPasswordRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.SignInRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.SignUpRoute
+import io.github.utshabasak.bookstorebd.core.ui.openInBrowser
 
 /** Registers sign-in, sign-up and password reset with the app's navigation. */
 fun EntryProviderScope<NavKey>.authEntries(navigator: Navigator) {
@@ -76,11 +77,18 @@ private fun SignUpRouteScreen(
     navigator: Navigator,
     viewModel: SignUpViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {
         viewModel.eventFlow.collect { event -> if (event == AccountEvent.SignedIn) navigator.back() }
     }
-    SignUpScreen(state = state, vm = viewModel, onBack = navigator::back, onSignIn = { navigator.replace(SignInRoute) })
+    SignUpScreen(
+        state = state,
+        vm = viewModel,
+        onBack = navigator::back,
+        onSignIn = { navigator.replace(SignInRoute) },
+        onOpenPage = { openInBrowser(context, it) },
+    )
     state.challengeUrl?.let { url ->
         ChallengeSheet(url, onToken = viewModel::onChallengeToken, onDismiss = viewModel::onChallengeDismissed)
     }

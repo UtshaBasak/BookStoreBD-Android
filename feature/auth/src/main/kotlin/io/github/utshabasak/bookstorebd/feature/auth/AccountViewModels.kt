@@ -39,6 +39,9 @@ data class SignUpUiState(
     val busy: Boolean = false,
     val error: AppError? = null,
     val challengeUrl: String? = null,
+    /** The website's terms and privacy policy, to read before agreeing to them; blank until known. */
+    val termsUrl: String = "",
+    val privacyUrl: String = "",
 ) {
     val canSendCode: Boolean
         get() = username.trim().length >= MIN_USERNAME && email.contains('@') && passwordCheck?.ok == true && !busy
@@ -74,6 +77,9 @@ class SignUpViewModel
         val eventFlow: Flow<AccountEvent> = events.receiveAsFlow()
 
         init {
+            viewModelScope.launch {
+                config.current()?.links?.let { links -> state.update { it.copy(termsUrl = links.terms, privacyUrl = links.privacy) } }
+            }
             state
                 .map { Triple(it.password, it.email, it.username) }
                 .distinctUntilChanged()

@@ -24,7 +24,9 @@
     <string name="feature_auth_send_again">Send a new code</string>
     <string name="feature_auth_sign_up_code_sent">If %1$s can be registered, a code is on its way. Enter it to finish.</string>
     <string name="feature_auth_create_account">Create account</string>
-    <string name="feature_auth_terms_note">By creating an account you agree to the shop\'s terms and privacy policy, on the website.</string>
+    <string name="feature_auth_terms_note">By creating an account you confirm you are 18 or older and agree to the terms of service and privacy policy.</string>
+    <string name="feature_auth_terms">Terms of service</string>
+    <string name="feature_auth_privacy">Privacy policy</string>
     <string name="feature_auth_reset_intro">Enter your address and we will e-mail you a code.</string>
     <string name="feature_auth_reset_code_sent">If that address has an account, a code is on its way. Enter it with a new password.</string>
     <string name="feature_auth_reset_button">Reset password</string>

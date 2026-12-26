@@ -6,6 +6,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import io.github.utshabasak.bookstorebd.core.data.repository.AuthRepository
@@ -54,7 +56,7 @@ class AuthTest {
         )
 
     private val auth = mockk<AuthRepository>(relaxed = true)
-    private val configs = mockk<ConfigRepository>()
+    private val configs = mockk<ConfigRepository> { coEvery { current() } returns null }
 
     @Test
     fun `signs in straight away when the bot check is off`() =
@@ -162,6 +164,29 @@ class AuthTest {
         }
         compose.onNodeWithText("At least 12 characters — still needed").assertIsDisplayed()
         compose.onNodeWithText("Send code").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `sign-up asks for eighteen or older, and opens the terms and the privacy policy`() {
+        val opened = mutableListOf<String>()
+        val vm = SignUpViewModel(auth, configs)
+        compose.setContent {
+            BookStoreTheme {
+                SignUpScreen(
+                    state = SignUpUiState(termsUrl = "https://shop.example/terms", privacyUrl = "https://shop.example/privacy"),
+                    vm = vm,
+                    onBack = {},
+                    onSignIn = {},
+                    onOpenPage = opened::add,
+                )
+            }
+        }
+
+        compose.onNodeWithText("18 or older", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Terms of service").performScrollTo().performClick()
+        compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
+
+        assertThat(opened).containsExactly("https://shop.example/terms", "https://shop.example/privacy").inOrder()
     }
 
     @Test
