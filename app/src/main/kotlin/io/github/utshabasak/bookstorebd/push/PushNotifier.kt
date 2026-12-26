@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.utshabasak.bookstorebd.MainActivity
 import io.github.utshabasak.bookstorebd.R
@@ -212,6 +213,7 @@ class PushNotifier
         private fun openIntent(): Intent =
             Intent(context, MainActivity::class.java)
                 .setAction(ACTION_OPEN)
+                .putExtra(EXTRA_SENDER, sender(context))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
         private fun pending(
@@ -240,6 +242,22 @@ class PushNotifier
         }
 
         companion object {
+            /**
+             * Whether [intent] was made by this app. The main activity has to be open to other apps, for links,
+             * so one of them could also send it a notification's intent, naming a conversation with whom it
+             * likes. Android itself records which app made a pending intent, so one of ours is the proof.
+             */
+            fun isFromThisApp(
+                context: Context,
+                intent: Intent,
+            ): Boolean =
+                IntentCompat.getParcelableExtra(intent, EXTRA_SENDER, PendingIntent::class.java)?.creatorPackage == context.packageName
+
+            /** Never sent: only who made it matters. */
+            private fun sender(context: Context): PendingIntent =
+                PendingIntent.getBroadcast(context, 0, Intent().setPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE)
+
+            private const val EXTRA_SENDER = "sender"
             const val ACTION_OPEN = "io.github.utshabasak.bookstorebd.OPEN"
             const val EXTRA_LINK = "link"
             const val EXTRA_NOTIFICATION_ID = "notificationId"
