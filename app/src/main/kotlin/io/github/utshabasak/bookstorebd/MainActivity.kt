@@ -119,8 +119,9 @@ class MainActivity : AppCompatActivity() {
 
     /** A link to the website: its screen in the app, or the page in the browser when the app has none. */
     private fun openLink(uri: Uri) {
-        val route = if (uri.host == BuildConfig.LINK_HOST) routeForSiteLink(sitePath(uri)) else null
-        if (route != null) appViewModel.open(route) else openInBrowser(this, uri.toString())
+        val page = websitePage(uri) ?: return
+        val route = routeForSiteLink(sitePath(uri))
+        if (route != null) appViewModel.open(route) else openInBrowser(this, page)
     }
 
     private fun openNotification(intent: Intent) {
@@ -137,6 +138,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+
+/**
+ * The website's page [uri] names, or null when it is not one. Android only sends the website's https links here,
+ * but another app can address this activity directly with any address at all, and it must not be able to have
+ * this app open it. The address is written out again from its parts, so what was checked is what opens.
+ */
+internal fun websitePage(uri: Uri): String? =
+    if (uri.scheme == "https" && uri.encodedAuthority.equals(BuildConfig.LINK_HOST, ignoreCase = true)) {
+        "https://${BuildConfig.LINK_HOST}${sitePath(uri)}"
+    } else {
+        null
+    }
 
 /**
  * A link's path, query and fragment, still encoded, as the website's own links write them: they are decoded
