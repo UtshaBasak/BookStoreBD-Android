@@ -1,6 +1,7 @@
 package io.github.utshabasak.bookstorebd.core.network
 
 import okhttp3.Authenticator
+import okhttp3.CacheControl
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
@@ -81,4 +82,14 @@ class TokenAuthenticator(
 private const val AUTHORIZATION = "Authorization"
 private const val BEARER = "Bearer "
 
-private fun Request.withToken(token: String): Request = newBuilder().header(AUTHORIZATION, "$BEARER$token").build()
+/**
+ * The token, and the word that the answer is not to be kept: what comes back belongs to the person signed in,
+ * and the HTTP cache on disk knows nothing of who asked. The offline copy (core:data) is kept per account instead.
+ */
+private fun Request.withToken(token: String): Request =
+    newBuilder()
+        .header(AUTHORIZATION, "$BEARER$token")
+        .cacheControl(NOT_KEPT)
+        .build()
+
+private val NOT_KEPT = CacheControl.Builder().noStore().build()
