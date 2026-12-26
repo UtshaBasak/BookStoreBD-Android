@@ -25,6 +25,7 @@ import io.github.utshabasak.bookstorebd.core.ui.navigation.Navigator
 import io.github.utshabasak.bookstorebd.core.ui.navigation.SignInRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.routeForSiteLink
 import io.github.utshabasak.bookstorebd.core.ui.openInBrowser
+import io.github.utshabasak.bookstorebd.core.ui.openSitePage
 
 /** Registers the shopping assistant. */
 fun EntryProviderScope<NavKey>.assistantEntry(navigator: Navigator) {
@@ -95,10 +96,7 @@ internal fun openSitePath(
 ) {
     if (!path.startsWith("/") || path.startsWith("//")) return
     val screen = routeForSiteLink(path)
-    when {
-        screen != null -> navigator.navigate(screen)
-        site.isNotBlank() -> openInBrowser(context, site.trimEnd('/') + path)
-    }
+    if (screen != null) navigator.navigate(screen) else openSitePage(context, site, path)
 }
 
 /** The part of the website's privacy policy about the assistant; blank while the policy's address is not known. */

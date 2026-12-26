@@ -78,6 +78,15 @@ class SiteLinksTest {
     }
 
     @Test
+    fun `a page is opened on the website itself, whatever its link says`() {
+        assertThat(sitePageUrl("https://shop.example/", "/privacy#assistant")).isEqualTo("https://shop.example/privacy#assistant")
+        listOf("@evil.example/sign-in", ".evil.example", ":pass@evil.example", "//evil.example", "https://evil.example", "").forEach {
+            assertThat(sitePageUrl("https://shop.example", it)).isNull()
+        }
+        assertThat(sitePageUrl("", "/privacy")).isNull()
+    }
+
+    @Test
     fun `pages the app does not have are left to the website`() {
         assertThat(routeForSiteLink("/privacy")).isNull()
         assertThat(routeForSiteLink("/book")).isNull()

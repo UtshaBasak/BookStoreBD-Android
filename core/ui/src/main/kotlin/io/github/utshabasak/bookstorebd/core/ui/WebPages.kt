@@ -29,3 +29,25 @@ fun openInBrowser(
     }
     val _ = runCatching { tab.launchUrl(context, url.toUri()) }
 }
+
+/**
+ * Opens a page of the website by its path, as notifications and the assistant
+ * name them. Anything that is not a path on the site is ignored.
+ */
+fun openSitePage(
+    context: Context,
+    site: String,
+    path: String,
+) {
+    sitePageUrl(site, path)?.let { openInBrowser(context, it) }
+}
+
+/**
+ * The address of [path] on [site], or null when it is not a path there. Joined
+ * without the check, "@evil.example" or ".evil.example" would turn the site's
+ * own address into another one's.
+ */
+fun sitePageUrl(
+    site: String,
+    path: String,
+): String? = if (site.isBlank() || !path.startsWith("/") || path.startsWith("//")) null else site.trimEnd('/') + path
