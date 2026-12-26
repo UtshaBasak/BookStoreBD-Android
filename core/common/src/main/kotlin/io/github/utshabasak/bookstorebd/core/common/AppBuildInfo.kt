@@ -10,4 +10,9 @@ data class AppBuildInfo(
     val releasesUrl: String,
     /** Where someone else can get the app, for "Share the app": the newest release, or the Play listing. */
     val shareUrl: String = "",
+    /**
+     * What every update's address starts with: this repository's own release files. Blank only in a debug
+     * build that is testing the updater against a local feed.
+     */
+    val downloadsUrl: String = "$releasesUrl/download/",
 )
