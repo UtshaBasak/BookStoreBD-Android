@@ -10,13 +10,16 @@ import java.net.URLDecoder
  * them (`/order-tracking/ABC`, `/book/<id>#reviews`, `/filter?search=...`). Null
  * for pages the app does not have, such as the administrators' tools, which then
  * open on the website.
+ *
+ * A link can come from anywhere, and what it carries is kept with the screens
+ * that are open, so each part is cut to more than any name or title needs.
  */
 fun routeForSiteLink(link: String): NavKey? {
     val path = link.substringBefore('#').substringBefore('?').trimEnd('/')
     val fragment = link.substringAfter('#', "")
     val query = queryOf(link)
     // Each part decoded, as the website encodes a shop's name: "Boi%20Ghor" is "Boi Ghor".
-    val segments = path.split('/').filter { it.isNotEmpty() }.map(::decodeSegment)
+    val segments = path.split('/').filter { it.isNotEmpty() }.map { decodeSegment(it).take(MAX_PART) }
     return when {
         segments.isEmpty() -> HomeRoute
         segments.size == 2 && segments[0] == "order-tracking" -> OrderRoute(segments[1])
@@ -74,7 +77,7 @@ private fun queryOf(link: String): Map<String, String> =
         .mapNotNull { pair ->
             runCatching {
                 URLDecoder.decode(pair.substringBefore('='), "UTF-8") to
-                    URLDecoder.decode(pair.substringAfter('=', ""), "UTF-8")
+                    URLDecoder.decode(pair.substringAfter('=', ""), "UTF-8").take(MAX_PART)
             }.getOrNull()
         }.reversed()
         .toMap()
@@ -94,6 +97,9 @@ private val PAGES: Map<String, NavKey> =
         "sign-in" to SignInRoute,
         "sign-up" to SignUpRoute,
     )
+
+/** The longest a shop's name, a title or a search in a link may be. */
+private const val MAX_PART = 300
 
 /** `/seller/order-tracking/<number>` */
 private const val SELLER_ORDER_PARTS = 3
