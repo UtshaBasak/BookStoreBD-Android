@@ -30,6 +30,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -61,7 +62,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.utshabasak.bookstorebd.core.designsystem.theme.brandGradient
@@ -71,6 +71,7 @@ import io.github.utshabasak.bookstorebd.core.ui.FormWidth
 import io.github.utshabasak.bookstorebd.core.ui.PasswordChecklist
 import io.github.utshabasak.bookstorebd.core.ui.SkeletonBlock
 import io.github.utshabasak.bookstorebd.core.ui.SkeletonScreen
+import io.github.utshabasak.bookstorebd.core.ui.hiddenText
 import io.github.utshabasak.bookstorebd.core.ui.readableWidth
 import java.time.Instant
 import java.time.LocalDate
@@ -499,7 +500,7 @@ private fun FormTextField(
         supportingText = (problem ?: supporting?.let { stringResource(it) })?.let { text -> { Text(text) } },
         singleLine = singleLine,
         minLines = if (singleLine) 1 else 2,
-        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        visualTransformation = hiddenText(shown = !password),
         keyboardOptions = if (password) KeyboardOptions(keyboardType = KeyboardType.Password) else keyboard,
         modifier = Modifier.fillMaxWidth(),
     )

@@ -45,7 +45,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -73,6 +72,7 @@ import io.github.utshabasak.bookstorebd.core.ui.currentLocale
 import io.github.utshabasak.bookstorebd.core.ui.formatCount
 import io.github.utshabasak.bookstorebd.core.ui.formatDate
 import io.github.utshabasak.bookstorebd.core.ui.readableWidth
+import io.github.utshabasak.bookstorebd.core.ui.rememberFullSheetState
 
 data class WantedActions(
     val onBack: () -> Unit,
@@ -280,7 +280,7 @@ private fun AskSheet(
     state: WantedUiState,
     actions: WantedActions,
 ) {
-    ModalBottomSheet(onDismissRequest = actions.onCloseForm, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = actions.onCloseForm, sheetState = rememberFullSheetState()) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).imePadding().navigationBarsPadding().padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

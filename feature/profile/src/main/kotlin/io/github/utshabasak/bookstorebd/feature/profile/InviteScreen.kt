@@ -202,7 +202,7 @@ fun InviteScreen(
                 }
                 items(invites.invited, key = { it.email }) { invitee ->
                     ListItem(
-                        headlineContent = { Text(invitee.email) },
+                        content = { Text(invitee.email) },
                         leadingContent = { Icon(Icons.Outlined.MailOutline, contentDescription = null) },
                         trailingContent = {
                             if (invitee.joined) {

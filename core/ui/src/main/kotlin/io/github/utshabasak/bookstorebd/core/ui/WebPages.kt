@@ -27,5 +27,5 @@ fun openInBrowser(
         // No browser with Custom Tabs: the phone's default browser, chosen by its category.
         tab.intent.selector = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER)
     }
-    runCatching { tab.launchUrl(context, url.toUri()) }
+    val _ = runCatching { tab.launchUrl(context, url.toUri()) }
 }

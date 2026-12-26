@@ -206,7 +206,7 @@ class PushNotifier
             ) {
                 return
             }
-            runCatching { manager.notify(tag, id, builder.build()) }
+            val _ = runCatching { manager.notify(tag, id, builder.build()) }
         }
 
         private fun openIntent(): Intent =

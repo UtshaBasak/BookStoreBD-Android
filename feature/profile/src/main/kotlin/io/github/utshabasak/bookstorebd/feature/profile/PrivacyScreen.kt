@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -414,7 +413,7 @@ private fun SwitchRow(
     onChange: (Boolean) -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(stringResource(title)) },
+        content = { Text(stringResource(title)) },
         supportingContent = { Text(stringResource(body)) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),

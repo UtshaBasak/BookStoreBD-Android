@@ -60,7 +60,7 @@ enum class AppShortcut(
                                 .putExtra(EXTRA_ID, shortcut.id),
                         ).build()
                 }
-            runCatching { ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts) }
+            val _ = runCatching { ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts) }
         }
     }
 }

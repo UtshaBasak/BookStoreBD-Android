@@ -23,7 +23,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +41,7 @@ import io.github.utshabasak.bookstorebd.core.model.CategoryGroup
 import io.github.utshabasak.bookstorebd.core.model.digitsOnly
 import io.github.utshabasak.bookstorebd.core.ui.BOOK_CONDITIONS
 import io.github.utshabasak.bookstorebd.core.ui.conditionLabel
+import io.github.utshabasak.bookstorebd.core.ui.rememberFullSheetState
 
 /**
  * The catalogue's filters, edited as a draft and applied together: type,
@@ -64,7 +64,7 @@ internal fun FilterSheet(
     var inStock by rememberSaveable { mutableStateOf(current.inStockOnly) }
     var deals by rememberSaveable { mutableStateOf(current.dealsOnly) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
