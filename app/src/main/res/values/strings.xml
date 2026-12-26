@@ -25,6 +25,7 @@
     <string name="update_notice_title">Update to version %1$s</string>
     <string name="update_notice_body">A new version of BookStoreBD is ready. Tap to update and keep using the app.</string>
     <string name="push_photo">Photo</string>
+    <string name="push_hidden">Unlock your phone to see it</string>
     <string name="shortcut_search">Search</string>
     <string name="shortcut_search_long">Search for books</string>
     <string name="shortcut_scan">Scan</string>

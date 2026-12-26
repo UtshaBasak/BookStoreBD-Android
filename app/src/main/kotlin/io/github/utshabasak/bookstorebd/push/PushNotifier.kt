@@ -184,8 +184,18 @@ class PushNotifier
                 .setSmallIcon(R.drawable.ic_stat_notification)
                 .setColor(ContextCompat.getColor(context, R.color.splash_icon_background))
                 .setAutoCancel(true)
-                // On a locked screen, only that something arrived: the text may be private.
+                // The text may be private. A phone set to hide it while locked shows the public version
+                // instead: what kind of thing arrived, and nothing of who or what.
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(
+                    NotificationCompat
+                        .Builder(context, channel.id)
+                        .setSmallIcon(R.drawable.ic_stat_notification)
+                        .setColor(ContextCompat.getColor(context, R.color.splash_icon_background))
+                        .setContentTitle(context.getString(channel.title))
+                        .setContentText(context.getString(R.string.push_hidden))
+                        .build(),
+                )
                 .setPriority(
                     if (channel.importance >=
                         NotificationManager.IMPORTANCE_HIGH
