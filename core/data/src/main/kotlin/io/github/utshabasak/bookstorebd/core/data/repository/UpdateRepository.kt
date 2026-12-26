@@ -5,6 +5,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.utshabasak.bookstorebd.core.common.AppBuildInfo
 import io.github.utshabasak.bookstorebd.core.common.BookStoreDispatchers
 import io.github.utshabasak.bookstorebd.core.common.Dispatcher
+import io.github.utshabasak.bookstorebd.core.data.update.ApkCheck
 import io.github.utshabasak.bookstorebd.core.datastore.SettingsStore
 import io.github.utshabasak.bookstorebd.core.model.AppError
 import io.github.utshabasak.bookstorebd.core.model.AppRelease
@@ -57,6 +58,7 @@ class UpdateRepository
         private val download: BaseClientCall,
         private val feed: ReleaseFeed,
         private val build: AppBuildInfo,
+        private val apks: ApkCheck,
         config: NetworkConfig,
         @ApplicationContext private val context: Context,
         @Dispatcher(BookStoreDispatchers.IO) private val io: CoroutineDispatcher,
@@ -136,8 +138,8 @@ class UpdateRepository
 
         /**
          * Downloads the APK and checks it against the SHA-256 the release
-         * published. Android then checks its signature against the installed
-         * app's, so only an APK signed with the same key can replace it.
+         * published, then that it is a newer build of this app signed with the
+         * same key ([ApkCheck]), which Android checks once more as it installs.
          */
         suspend fun download(
             release: AppRelease,
@@ -146,39 +148,55 @@ class UpdateRepository
             withContext(io) {
                 val folder = File(context.cacheDir, "updates").apply { mkdirs() }
                 folder.listFiles()?.forEach { it.delete() }
-                val target = File(folder, "BookStoreBD-${release.versionName}.apk")
+                // Named by its number: a version's name comes from the feed, and a file's name must not.
+                val target = File(folder, "BookStoreBD-${release.versionCode}.apk")
                 try {
-                    val largest = release.apkSize.takeIf { it > 0 } ?: MAX_APK_BYTES
-                    val digest = MessageDigest.getInstance("SHA-256")
-                    download.stream(release.apkUrl) { input, length ->
-                        target.outputStream().use { output ->
-                            val buffer = ByteArray(BUFFER_BYTES)
-                            var copied = 0L
-                            while (true) {
-                                val read = input.read(buffer)
-                                if (read < 0) break
-                                // More than the release's own size is not the release: stop before it fills the phone.
-                                if (copied + read > largest) throw IOException("The download is larger than the release")
-                                output.write(buffer, 0, read)
-                                digest.update(buffer, 0, read)
-                                copied += read
-                                val total = if (length > 0) length else release.apkSize
-                                if (total > 0) onProgress((copied.toFloat() / total).coerceIn(0f, 1f))
-                            }
+                    val sha256 = fetch(release, target, onProgress)
+                    val problem =
+                        when {
+                            !sha256.equals(release.sha256, ignoreCase = true) -> "checksum-mismatch"
+                            !apks.isUpdateOfThisApp(target) -> "not-an-update"
+                            else -> null
                         }
-                    }
-                    val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-                    if (sha256.equals(release.sha256, ignoreCase = true)) {
+                    if (problem == null) {
                         Outcome.Success(target)
                     } else {
                         target.delete()
-                        Outcome.Failure(AppError.Rejected(status = 0, message = null, code = "checksum-mismatch"))
+                        Outcome.Failure(AppError.Rejected(status = 0, message = null, code = problem))
                     }
                 } catch (_: IOException) {
                     target.delete()
                     Outcome.Failure(AppError.Offline)
                 }
             }
+
+        /** Writes the release's APK to [target] and returns its SHA-256. */
+        private fun fetch(
+            release: AppRelease,
+            target: File,
+            onProgress: (Float) -> Unit,
+        ): String {
+            val largest = release.apkSize.takeIf { it > 0 } ?: MAX_APK_BYTES
+            val digest = MessageDigest.getInstance("SHA-256")
+            download.stream(release.apkUrl) { input, length ->
+                target.outputStream().use { output ->
+                    val buffer = ByteArray(BUFFER_BYTES)
+                    var copied = 0L
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        // More than the release's own size is not the release: stop before it fills the phone.
+                        if (copied + read > largest) throw IOException("The download is larger than the release")
+                        output.write(buffer, 0, read)
+                        digest.update(buffer, 0, read)
+                        copied += read
+                        val total = if (length > 0) length else release.apkSize
+                        if (total > 0) onProgress((copied.toFloat() / total).coerceIn(0f, 1f))
+                    }
+                }
+            }
+            return digest.digest().joinToString("") { "%02x".format(it) }
+        }
 
         private companion object {
             const val BUFFER_BYTES = 64 * 1024

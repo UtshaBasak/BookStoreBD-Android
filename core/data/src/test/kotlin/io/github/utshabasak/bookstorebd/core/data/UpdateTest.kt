@@ -1,10 +1,17 @@
 package io.github.utshabasak.bookstorebd.core.data
 
+import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.Signature
+import android.content.pm.SigningInfo
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import io.github.utshabasak.bookstorebd.core.common.AppBuildInfo
 import io.github.utshabasak.bookstorebd.core.data.repository.ConfigRepository
 import io.github.utshabasak.bookstorebd.core.data.repository.UpdateRepository
+import io.github.utshabasak.bookstorebd.core.data.update.ApkCheck
+import io.github.utshabasak.bookstorebd.core.model.AppError
 import io.github.utshabasak.bookstorebd.core.model.AppRelease
 import io.github.utshabasak.bookstorebd.core.model.Outcome
 import io.github.utshabasak.bookstorebd.core.network.BaseClientCall
@@ -22,6 +29,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import java.io.File
 import java.security.MessageDigest
 
 @RunWith(RobolectricTestRunner::class)
@@ -32,6 +41,7 @@ class UpdateTest {
 
     @After fun stop() = server.close()
 
+    private val context = ApplicationProvider.getApplicationContext<Context>()
     private val sha = "a".repeat(64)
 
     private fun release(
@@ -75,8 +85,9 @@ class UpdateTest {
             download = BaseClientCall(graph.base),
             feed = ReleaseFeed(graph.base, graph.json, config),
             build = AppBuildInfo("0.1.0", config.versionCode, selfUpdate, "https://github.com/x/releases", downloadsUrl = downloadsUrl),
+            apks = ApkCheck(context),
             config = config,
-            context = ApplicationProvider.getApplicationContext(),
+            context = context,
             io = UnconfinedTestDispatcher(),
         )
     }
@@ -209,6 +220,56 @@ class UpdateTest {
             val result = updates.download(AppRelease("0.9.0", 900, server.url("/a.apk").toString(), 100, sha256, "", "")) { }
 
             assertThat(result).isInstanceOf(Outcome.Failure::class.java)
+        }
+
+    private fun packageInfo(
+        name: String,
+        code: Long,
+        certificate: String,
+    ) = PackageInfo().apply {
+        packageName = name
+        longVersionCode = code
+        signingInfo = SigningInfo()
+        shadowOf(signingInfo).setSignatures(arrayOf(Signature(certificate.toByteArray())))
+        shadowOf(signingInfo).setPastSigningCertificates(arrayOf(Signature(certificate.toByteArray())))
+    }
+
+    /** Downloads version 900, whose APK Android reads as [offered], onto a phone with version 100 of this app. */
+    private suspend fun download(offered: PackageInfo?): Outcome<File> {
+        val packages = shadowOf(context.packageManager)
+        packages.installPackage(packageInfo(context.packageName, 100, "our key"))
+        val target = File(context.cacheDir, "updates/BookStoreBD-900.apk")
+        offered?.let { packages.setPackageArchiveInfo(target.path, it) }
+        val served = "an APK"
+        server.enqueue(MockResponse.Builder().body(served).build())
+        val sha256 = MessageDigest.getInstance("SHA-256").digest(served.toByteArray()).joinToString("") { "%02x".format(it) }
+        val release = AppRelease("0.9.0", 900, server.url("/a.apk").toString(), served.length.toLong(), sha256, "", "")
+        return repository(TestGraph(server), downloadsUrl = "").download(release) { }.also {
+            if (it is Outcome.Failure) assertThat(target.exists()).isFalse()
+        }
+    }
+
+    @Test
+    fun `a newer build of this app with the same certificate is ready to install`() =
+        runTest {
+            assertThat(download(packageInfo(context.packageName, 900, "our key"))).isInstanceOf(Outcome.Success::class.java)
+        }
+
+    @Test
+    fun `an APK with the right checksum but the wrong contents is thrown away`() =
+        runTest {
+            val wrong =
+                mapOf(
+                    "older version" to packageInfo(context.packageName, 99, "our key"),
+                    "same version" to packageInfo(context.packageName, 100, "our key"),
+                    "another app" to packageInfo("com.example.other", 900, "our key"),
+                    "another signer" to packageInfo(context.packageName, 900, "someone else's key"),
+                    "not an APK" to null,
+                )
+            wrong.forEach { (what, offered) ->
+                val result = download(offered)
+                assertWithMessage(what).that((result as? Outcome.Failure)?.error).isEqualTo(AppError.Rejected(0, null, "not-an-update"))
+            }
         }
 
     @Test
