@@ -64,6 +64,8 @@ import io.github.utshabasak.bookstorebd.core.ui.formatCount
 import io.github.utshabasak.bookstorebd.core.ui.formatDate
 import io.github.utshabasak.bookstorebd.core.ui.formatTaka
 import io.github.utshabasak.bookstorebd.core.ui.navigation.OrderPlacedRoute
+import io.github.utshabasak.bookstorebd.core.ui.paymentLabel
+import io.github.utshabasak.bookstorebd.core.ui.placeLabel
 import io.github.utshabasak.bookstorebd.core.ui.readableWidth
 import io.github.utshabasak.bookstorebd.core.ui.writeReceiptPdf
 import kotlinx.coroutines.Dispatchers
@@ -288,9 +290,13 @@ private fun OrderSummary(order: Order) {
         }
         val d = order.delivery
         if (d.paymentMethod.isNotBlank()) {
-            Text(stringResource(R.string.feature_checkout_payment_method, d.paymentMethod), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.feature_checkout_payment_method, paymentLabel(d.paymentMethod, locale)),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
-        val place = listOf(d.address, d.district, d.division).filter { it.isNotBlank() }.joinToString(", ")
+        val parts = listOf(d.address, placeLabel(d.district, locale), placeLabel(d.division, locale))
+        val place = parts.filter { it.isNotBlank() }.joinToString(", ")
         if (place.isNotBlank()) {
             Text(stringResource(R.string.feature_checkout_delivering_to, place), style = MaterialTheme.typography.bodyMedium)
         }

@@ -9,6 +9,7 @@ import io.github.utshabasak.bookstorebd.core.ui.ReceiptLine
 import io.github.utshabasak.bookstorebd.core.ui.formatCount
 import io.github.utshabasak.bookstorebd.core.ui.formatDate
 import io.github.utshabasak.bookstorebd.core.ui.formatTaka
+import io.github.utshabasak.bookstorebd.core.ui.paymentLabel
 import java.util.Locale
 
 /** The seller's books in an order still to be paid for: not cancelled, and not come back in an approved return. */
@@ -77,7 +78,7 @@ internal fun buildSellerSlip(
             listOf(
                 res.getString(R.string.feature_selling_slip_placed) to formatDate(order.placedAt, locale, withTime = true),
                 res.getString(R.string.feature_selling_slip_status) to res.getString(statusRes(order.status)),
-                res.getString(R.string.feature_selling_slip_payment) to delivery.paymentMethod,
+                res.getString(R.string.feature_selling_slip_payment) to paymentLabel(delivery.paymentMethod, locale),
             ).filter { it.second.isNotBlank() },
         deliveryHeading = res.getString(R.string.feature_selling_slip_buyer),
         deliveryFacts =

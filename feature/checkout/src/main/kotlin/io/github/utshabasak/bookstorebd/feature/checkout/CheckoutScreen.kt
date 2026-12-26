@@ -72,6 +72,7 @@ import io.github.utshabasak.bookstorebd.core.ui.errorMessage
 import io.github.utshabasak.bookstorebd.core.ui.formatCount
 import io.github.utshabasak.bookstorebd.core.ui.formatTaka
 import io.github.utshabasak.bookstorebd.core.ui.onHardwareEnter
+import io.github.utshabasak.bookstorebd.core.ui.placeLabel
 import io.github.utshabasak.bookstorebd.core.ui.readableWidth
 
 /** What checkout's book list can do: change a quantity, or take a book out. */
@@ -364,10 +365,11 @@ private fun Picker(
     problem: Boolean,
     onPick: (String) -> Unit,
 ) {
+    val locale = currentLocale()
     var expanded by rememberSaveable { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it && options.isNotEmpty() }) {
         OutlinedTextField(
-            value = value,
+            value = placeLabel(value, locale),
             onValueChange = {},
             readOnly = true,
             label = { Text(stringResource(label)) },
@@ -381,7 +383,7 @@ private fun Picker(
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
-                DropdownMenuItem(text = { Text(option) }, onClick = {
+                DropdownMenuItem(text = { Text(placeLabel(option, locale)) }, onClick = {
                     onPick(option)
                     expanded = false
                 })

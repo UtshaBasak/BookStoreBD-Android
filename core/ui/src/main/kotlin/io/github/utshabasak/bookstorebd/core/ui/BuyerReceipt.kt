@@ -31,7 +31,7 @@ fun buildReceipt(
             listOf(
                 res.getString(R.string.core_ui_receipt_placed) to formatDate(order.placedAt, locale, withTime = true),
                 res.getString(R.string.core_ui_receipt_status) to status,
-                res.getString(R.string.core_ui_receipt_payment) to delivery.paymentMethod,
+                res.getString(R.string.core_ui_receipt_payment) to paymentLabel(delivery.paymentMethod, locale),
             ).filter { it.second.isNotBlank() },
         deliveryHeading = res.getString(R.string.core_ui_receipt_deliver_to),
         deliveryFacts =
