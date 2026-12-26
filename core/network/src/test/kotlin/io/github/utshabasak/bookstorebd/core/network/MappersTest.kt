@@ -155,4 +155,12 @@ class MappersTest {
         assertThat(cart.map { it.quantity }).containsExactly(3, 1).inOrder()
         assertThat(cart.sumOf { it.lineTotal }).isEqualTo(350.0)
     }
+
+    @Test
+    fun `a birthday is its day, not the moment the server keeps it as`() {
+        val profile = accounts.profile(OwnProfileDto(email = "a@example.com", dateOfBirth = "1995-03-02T00:00:00.000Z"))
+
+        assertThat(profile.dateOfBirth).isEqualTo("1995-03-02")
+        assertThat(accounts.profile(OwnProfileDto(email = "a@example.com")).dateOfBirth).isEmpty()
+    }
 }
