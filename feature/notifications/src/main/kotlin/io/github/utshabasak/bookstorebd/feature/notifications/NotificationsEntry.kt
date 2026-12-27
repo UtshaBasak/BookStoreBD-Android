@@ -24,7 +24,7 @@ import io.github.utshabasak.bookstorebd.core.ui.navigation.NotificationSettingsR
 import io.github.utshabasak.bookstorebd.core.ui.navigation.NotificationsRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.SignInRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.routeForSiteLink
-import io.github.utshabasak.bookstorebd.core.ui.openInBrowser
+import io.github.utshabasak.bookstorebd.core.ui.openSitePage
 
 /** Registers the notification list and the choice of what to hear about. */
 fun EntryProviderScope<NavKey>.notificationsEntries(navigator: Navigator) {
@@ -63,7 +63,7 @@ private fun NotificationsDestination(navigator: Navigator) {
                     viewModel.opened(notification)
                     val link = notification.link
                     if (link.isNotBlank()) {
-                        routeForSiteLink(link)?.let(navigator::navigate) ?: openOnWebsite(context, siteUrl, link)
+                        routeForSiteLink(link)?.let(navigator::navigate) ?: openSitePage(context, siteUrl, link)
                     }
                 },
                 onMarkAllRead = viewModel::markAllRead,
@@ -94,16 +94,6 @@ private fun SettingsDestination(navigator: Navigator) {
                 onPhoneSettings = { openPhoneSettings(context) },
             ),
     )
-}
-
-/** A page the app does not have yet, such as a seller's tools, on the website. */
-private fun openOnWebsite(
-    context: Context,
-    siteUrl: String,
-    link: String,
-) {
-    if (siteUrl.isBlank()) return
-    openInBrowser(context, siteUrl.trimEnd('/') + link)
 }
 
 /** Android's own settings for this app's notifications: sounds, and each kind on or off. */
