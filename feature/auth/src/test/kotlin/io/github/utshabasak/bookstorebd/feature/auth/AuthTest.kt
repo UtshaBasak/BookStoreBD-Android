@@ -116,6 +116,32 @@ class AuthTest {
         }
 
     @Test
+    fun `a new code goes out by the way the person came in`() =
+        runTest {
+            coEvery { configs.current() } returns config(captcha = false)
+            val sent = Outcome.Success(SignInOutcome.CodeSent("nusrat@example.com", "n•••@example.com"))
+            coEvery { auth.signIn(any(), any(), any()) } returns sent
+            coEvery { auth.googleNonce() } returns Outcome.Success("nonce")
+            coEvery { auth.signInWithGoogle(any(), any()) } returns sent
+            val vm = SignInViewModel(auth, configs)
+            vm.onEmail("nusrat@example.com")
+            vm.onPassword("Tangerine-Lantern-42!")
+            vm.submit()
+
+            vm.sendCodeAgain()
+            coVerify(exactly = 2) { auth.signIn("nusrat@example.com", "Tangerine-Lantern-42!", null) }
+
+            vm.eventFlow.test {
+                vm.startGoogle()
+                assertThat(awaitItem()).isInstanceOf(SignInEvent.LaunchGoogle::class.java)
+                vm.onGoogleToken("id-token", "nonce")
+                vm.sendCodeAgain()
+                assertThat(awaitItem()).isInstanceOf(SignInEvent.LaunchGoogle::class.java)
+            }
+            assertThat(vm.uiState.value.codeSentTo).isEqualTo("n•••@example.com")
+        }
+
+    @Test
     fun `shows the server's reason when the details are wrong`() =
         runTest {
             coEvery { configs.current() } returns config(captcha = false)

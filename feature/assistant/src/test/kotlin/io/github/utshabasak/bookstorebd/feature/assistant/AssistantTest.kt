@@ -18,6 +18,7 @@ import com.google.common.truth.Truth.assertThat
 import io.github.utshabasak.bookstorebd.core.data.repository.AssistantRepository
 import io.github.utshabasak.bookstorebd.core.data.repository.CommunityRepository
 import io.github.utshabasak.bookstorebd.core.data.repository.ConfigRepository
+import io.github.utshabasak.bookstorebd.core.data.repository.SettingsRepository
 import io.github.utshabasak.bookstorebd.core.data.session.UserSession
 import io.github.utshabasak.bookstorebd.core.designsystem.theme.BookStoreTheme
 import io.github.utshabasak.bookstorebd.core.model.AppError
@@ -69,6 +70,7 @@ class AssistantTest {
             assistant,
             community,
             configs,
+            mockk<SettingsRepository> { every { voiceLanguage } returns flowOf("bn-BD") },
             mockk<UserSession> { every { user } returns this@AssistantTest.user },
         )
 
@@ -223,6 +225,12 @@ class AssistantTest {
             assertThat(model.uiState.value.available).isFalse()
             assertThat(model.uiState.value.canSend).isFalse()
             coVerify(exactly = 1) { assistant.ask(any(), any()) }
+        }
+
+    @Test
+    fun `a question is spoken in the language chosen for voice search`() =
+        runTest {
+            assertThat(model().uiState.value.voiceLanguage).isEqualTo("bn-BD")
         }
 
     @Test

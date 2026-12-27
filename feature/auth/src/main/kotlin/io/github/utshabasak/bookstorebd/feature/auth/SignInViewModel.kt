@@ -59,6 +59,9 @@ class SignInViewModel
         val eventFlow: Flow<SignInEvent> = events.receiveAsFlow()
         private var twoStepEmail: String? = null
 
+        /** Whether the code being waited for followed Google's sign-in rather than the password. */
+        private var withGoogle = false
+
         init {
             viewModelScope.launch { state.update { it.copy(googleAvailable = config.current()?.googleClientId != null) } }
         }
@@ -72,6 +75,7 @@ class SignInViewModel
         fun submit() {
             val current = state.value
             if (current.busy || current.email.isBlank() || current.password.isEmpty()) return
+            withGoogle = false
             viewModelScope.launch {
                 val settings = config.current()
                 if (settings?.captchaRequired == true) {
@@ -99,6 +103,7 @@ class SignInViewModel
 
         /** Starts "Continue with Google": a fresh nonce from the server, then Google's own sheet. */
         fun startGoogle() {
+            withGoogle = true
             viewModelScope.launch {
                 val clientId = config.current()?.googleClientId ?: return@launch
                 state.update { it.copy(busy = true, error = null) }
@@ -120,6 +125,9 @@ class SignInViewModel
         fun onGoogleCancelled() = state.update { it.copy(busy = false) }
 
         fun onGoogleFailed(error: AppError) = state.update { it.copy(busy = false, error = error) }
+
+        /** "Send a new code": the first step again, whichever it was, bot check and all. */
+        fun sendCodeAgain() = if (withGoogle) startGoogle() else submit()
 
         fun backToPassword() {
             twoStepEmail = null

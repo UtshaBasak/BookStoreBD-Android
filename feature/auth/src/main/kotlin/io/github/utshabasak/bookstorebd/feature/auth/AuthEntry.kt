@@ -65,6 +65,7 @@ private fun SignInRouteScreen(
                 onCreateAccount = { navigator.replace(SignUpRoute) },
                 onBack = navigator::back,
                 onBackToPassword = viewModel::backToPassword,
+                onSendCodeAgain = viewModel::sendCodeAgain,
             ),
     )
     state.challengeUrl?.let { url ->

@@ -1,5 +1,6 @@
 package io.github.utshabasak.bookstorebd.feature.chat
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +80,7 @@ data class ChatActions(
     val onPickPhoto: () -> Unit,
     val onRetry: (Bubble) -> Unit,
     val onDelete: () -> Unit,
-    val onOpenShop: () -> Unit,
+    val onRemovePhoto: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,7 +98,7 @@ fun ChatScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(name, modifier = Modifier.clickable(onClick = actions.onOpenShop)) },
+                title = { Text(name) },
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.feature_chat_back))
@@ -123,7 +124,7 @@ fun ChatScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = { Composer(state.draft, actions) },
+        bottomBar = { Composer(state, actions) },
     ) { padding ->
         val inner = Modifier.fillMaxSize().padding(padding)
         when {
@@ -275,36 +276,66 @@ private fun privateLoader(): coil3.ImageLoader =
 
 @Composable
 private fun Composer(
-    draft: String,
+    state: ChatUiState,
     actions: ChatActions,
 ) {
     Surface(tonalElevation = 2.dp) {
-        Row(
-            Modifier.fillMaxWidth().windowInsetsPadding(
-                WindowInsets.navigationBars.union(WindowInsets.ime),
-            ).padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .padding(horizontal = 8.dp, vertical = 6.dp),
         ) {
-            IconButton(onClick = actions.onPickPhoto) {
-                Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = stringResource(R.string.feature_chat_attach))
-            }
-            OutlinedTextField(
-                value = draft,
-                onValueChange = actions.onDraft,
-                placeholder = { Text(stringResource(R.string.feature_chat_write)) },
-                shape = RoundedCornerShape(24.dp),
-                maxLines = COMPOSER_LINES,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            )
-            IconButton(onClick = actions.onSend, enabled = draft.isNotBlank()) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.feature_chat_send))
-            }
+            state.photo?.let { ChosenPhoto(it, actions.onRemovePhoto) }
+            MessageRow(state, actions)
+        }
+    }
+}
+
+/** The photo that will go with the message, before it goes. */
+@Composable
+private fun ChosenPhoto(
+    photo: Uri,
+    onRemove: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AsyncImage(
+            model = photo,
+            imageLoader = privateLoader(),
+            contentDescription = stringResource(R.string.feature_chat_photo),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.padding(8.dp).size(CHOSEN_DP.dp).clip(RoundedCornerShape(12.dp)),
+        )
+        TextButton(onClick = onRemove) { Text(stringResource(R.string.feature_chat_remove_photo)) }
+    }
+}
+
+@Composable
+private fun MessageRow(
+    state: ChatUiState,
+    actions: ChatActions,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = actions.onPickPhoto) {
+            Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = stringResource(R.string.feature_chat_attach))
+        }
+        OutlinedTextField(
+            value = state.draft,
+            onValueChange = actions.onDraft,
+            placeholder = { Text(stringResource(R.string.feature_chat_write)) },
+            shape = RoundedCornerShape(24.dp),
+            maxLines = COMPOSER_LINES,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+        )
+        IconButton(onClick = actions.onSend, enabled = state.canSend) {
+            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.feature_chat_send))
         }
     }
 }
 
 private const val BUBBLE_MAX_DP = 300
 private const val PHOTO_DP = 220
+private const val CHOSEN_DP = 72
 private const val PHOTO_PAD = 4
 private const val COMPOSER_LINES = 5

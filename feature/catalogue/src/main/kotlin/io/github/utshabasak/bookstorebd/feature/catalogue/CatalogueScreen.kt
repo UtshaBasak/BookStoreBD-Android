@@ -456,6 +456,18 @@ private fun AskAssistant(onAsk: () -> Unit) {
     }
 }
 
+/** The Wanted board, beside clearing the filters: without filters it is the empty page's own button. */
+@Composable
+private fun AskWantedToo(
+    hasFilters: Boolean,
+    onAsk: () -> Unit,
+) {
+    if (!hasFilters) return
+    TextButton(onClick = onAsk, modifier = Modifier.padding(horizontal = 8.dp)) {
+        Text(stringResource(R.string.feature_catalogue_ask_wanted))
+    }
+}
+
 @Composable
 private fun Results(
     results: LazyPagingItems<Book>,
@@ -483,11 +495,12 @@ private fun Results(
         refresh is LoadState.NotLoading && results.itemCount == 0 -> {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { header() }
             AskAssistant(onAskAssistant)
+            AskWantedToo(hasFilters, onAskWanted)
             EmptyState(
                 icon = Icons.Outlined.SearchOff,
                 title = stringResource(R.string.feature_catalogue_empty_title),
                 body = stringResource(R.string.feature_catalogue_empty_body),
-                // Fewer filters may find it; with none left, the Wanted board can.
+                // Fewer filters may find it; the Wanted board can either way.
                 actionLabel =
                     stringResource(
                         if (hasFilters) R.string.feature_catalogue_clear_filters else R.string.feature_catalogue_ask_wanted,

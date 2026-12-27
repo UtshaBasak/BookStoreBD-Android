@@ -103,6 +103,7 @@ fun SignInScreen(
             Text(stringResource(R.string.feature_auth_code_sent, sentTo), style = MaterialTheme.typography.bodyLarge)
             CodeField(state.code, actions.onCode, onDone = actions.onSubmitCode)
             PrimaryButton(R.string.feature_auth_verify, state.busy, state.code.length == SignInViewModel.CODE_LENGTH, actions.onSubmitCode)
+            TextButton(onClick = actions.onSendCodeAgain, enabled = !state.busy) { Text(stringResource(R.string.feature_auth_send_again)) }
             return@AuthFrame
         }
         EmailField(state.email, actions.onEmail)
@@ -132,6 +133,7 @@ data class SignInActions(
     val onCreateAccount: () -> Unit,
     val onBack: () -> Unit,
     val onBackToPassword: () -> Unit,
+    val onSendCodeAgain: () -> Unit = {},
 )
 
 @Composable
@@ -205,6 +207,7 @@ fun ResetPasswordScreen(
         }
         Text(stringResource(R.string.feature_auth_reset_code_sent), style = MaterialTheme.typography.bodyLarge)
         CodeField(state.code, vm::onCode, onDone = {})
+        TextButton(onClick = vm::sendCode, enabled = !state.busy) { Text(stringResource(R.string.feature_auth_send_again)) }
         PasswordField(state.password, vm::onPassword, R.string.feature_auth_new_password, isNew = true, onDone = vm::reset)
         PasswordChecklist(state.passwordCheck)
         PrimaryButton(

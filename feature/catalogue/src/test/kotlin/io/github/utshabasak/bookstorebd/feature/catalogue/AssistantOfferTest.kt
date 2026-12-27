@@ -26,14 +26,17 @@ class AssistantOfferTest {
 
     private var asked: String? = null
 
-    private fun searchWithNoResults(offered: Boolean) {
+    private fun searchWithNoResults(
+        offered: Boolean,
+        inStockOnly: Boolean = false,
+    ) {
         val done = LoadState.NotLoading(endOfPaginationReached = true)
         val nothing = flowOf(PagingData.empty<Book>(LoadStates(refresh = done, prepend = done, append = done)))
         compose.setContent {
             CompositionLocalProvider(LocalAssistantOffered provides offered) {
                 BookStoreTheme {
                     CatalogueScreen(
-                        query = CatalogueQuery(search = "Aparajito"),
+                        query = CatalogueQuery(search = "Aparajito", inStockOnly = inStockOnly),
                         searchText = "Aparajito",
                         suggestions = null,
                         recentSearches = emptyList(),
@@ -71,6 +74,14 @@ class AssistantOfferTest {
         compose.onNodeWithText(ASK).performClick()
 
         assertThat(asked).isEqualTo("Aparajito")
+    }
+
+    @Test
+    fun `with filters on, an empty search offers to clear them and the Wanted board`() {
+        searchWithNoResults(offered = false, inStockOnly = true)
+
+        compose.onNodeWithText("Clear filters").assertExists()
+        compose.onNodeWithText("Ask for it on the Wanted board").assertExists()
     }
 
     @Test

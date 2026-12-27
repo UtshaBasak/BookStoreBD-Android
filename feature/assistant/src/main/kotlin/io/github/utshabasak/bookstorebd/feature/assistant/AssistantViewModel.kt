@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.utshabasak.bookstorebd.core.data.repository.AssistantRepository
 import io.github.utshabasak.bookstorebd.core.data.repository.CommunityRepository
 import io.github.utshabasak.bookstorebd.core.data.repository.ConfigRepository
+import io.github.utshabasak.bookstorebd.core.data.repository.SettingsRepository
 import io.github.utshabasak.bookstorebd.core.data.session.UserSession
 import io.github.utshabasak.bookstorebd.core.model.AppError
 import io.github.utshabasak.bookstorebd.core.model.AssistantReply
@@ -55,6 +56,8 @@ data class AssistantUiState(
     /** The website's address, for pages the app does not have, and its privacy policy. */
     val site: String = "",
     val privacy: String = "",
+    /** The language chosen for voice search, which speaking a question follows too; null for the app's own. */
+    val voiceLanguage: String? = null,
 ) {
     val canSend: Boolean get() = available && !pending && input.isNotBlank()
 
@@ -92,6 +95,7 @@ class AssistantViewModel
         private val assistant: AssistantRepository,
         private val community: CommunityRepository,
         private val configs: ConfigRepository,
+        settings: SettingsRepository,
         session: UserSession,
     ) : ViewModel() {
         @AssistedFactory
@@ -109,6 +113,7 @@ class AssistantViewModel
 
         init {
             session.user.onEach { user -> state.update { it.copy(signedIn = user != null) } }.launchIn(viewModelScope)
+            settings.voiceLanguage.onEach { tag -> state.update { it.copy(voiceLanguage = tag) } }.launchIn(viewModelScope)
             configs.config
                 .onEach { config ->
                     if (config != null) state.update { it.copy(site = config.links.site.trimEnd('/'), privacy = config.links.privacy) }
