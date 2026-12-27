@@ -3,6 +3,7 @@ package io.github.utshabasak.bookstorebd.push
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
@@ -46,6 +47,22 @@ class MessageNotificationTest {
         assertThat(actions.map { it.title.toString() }).containsExactly("Reply", "Mark as read").inOrder()
         assertThat(actions[0].remoteInputs!!.single().resultKey).isEqualTo(MessageActionReceiver.KEY_REPLY)
         assertThat(actions[1].remoteInputs).isNull()
+    }
+
+    @Test
+    fun `only this app's own notifications open a conversation`() {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        notifier.showMessage(conversation)
+        val tapped = shadowOf(messageNotification().contentIntent).savedIntent
+
+        assertThat(tapped.getStringExtra(PushNotifier.EXTRA_CHAT_EMAIL)).isEqualTo("seller@example.com")
+        assertThat(PushNotifier.isFromThisApp(context, tapped)).isTrue()
+
+        val forged = Intent(PushNotifier.ACTION_OPEN).putExtra(PushNotifier.EXTRA_CHAT_EMAIL, "someone@example.com")
+        assertThat(PushNotifier.isFromThisApp(context, forged)).isFalse()
+        val theirs = PendingIntent.getBroadcast(context, 1, Intent("theirs"), PendingIntent.FLAG_IMMUTABLE)
+        shadowOf(theirs).setCreatorPackage("com.example.other")
+        assertThat(PushNotifier.isFromThisApp(context, forged.putExtra("sender", theirs))).isFalse()
     }
 
     @Test

@@ -102,7 +102,7 @@ class MainActivity : AppCompatActivity() {
     private fun openFrom(intent: Intent?) {
         when (intent?.action) {
             PushNotifier.ACTION_OPEN -> {
-                openNotification(intent)
+                if (PushNotifier.isFromThisApp(this, intent)) openNotification(intent)
             }
 
             Intent.ACTION_VIEW -> {
