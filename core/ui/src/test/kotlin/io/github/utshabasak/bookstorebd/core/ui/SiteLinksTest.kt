@@ -6,10 +6,12 @@ import io.github.utshabasak.bookstorebd.core.model.CatalogueSort
 import io.github.utshabasak.bookstorebd.core.ui.navigation.BookRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.CartRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.CatalogueRoute
+import io.github.utshabasak.bookstorebd.core.ui.navigation.EditProfileRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.HomeRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.InviteRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.ListBookRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.MyBooksRoute
+import io.github.utshabasak.bookstorebd.core.ui.navigation.NotificationSettingsRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.OrderRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.OrdersRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.SaleRoute
@@ -34,6 +36,10 @@ class SiteLinksTest {
         assertThat(routeForSiteLink("/buyer-books")).isEqualTo(OrdersRoute(booksTab = true))
         assertThat(routeForSiteLink("/buyer/orders")).isEqualTo(OrdersRoute())
         assertThat(routeForSiteLink("/profile#invite")).isEqualTo(InviteRoute)
+        assertThat(routeForSiteLink("/profile#notification-settings")).isEqualTo(NotificationSettingsRoute)
+        // The assistant sends a new seller to where the payout number goes.
+        assertThat(routeForSiteLink("/update-profile?mode=seller#bkash")).isEqualTo(EditProfileRoute("Bkash"))
+        assertThat(routeForSiteLink("/update-profile")).isEqualTo(EditProfileRoute())
         assertThat(routeForSiteLink("/wanted?mine=1")).isEqualTo(WantedRoute())
         assertThat(routeForSiteLink("/seller/order-tracking/ABC123")).isEqualTo(SaleRoute("ABC123"))
         assertThat(routeForSiteLink("/seller-books")).isEqualTo(MyBooksRoute)
