@@ -3,6 +3,7 @@ package io.github.utshabasak.bookstorebd.core.network
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Response
 import javax.inject.Inject
@@ -24,12 +25,14 @@ class UpdateGate
         }
     }
 
+/** Only the API at [api] decides this: the same client also fetches pictures and releases from other hosts. */
 class UpdateRequiredInterceptor(
+    private val api: HttpUrl,
     private val gate: UpdateGate,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response =
         chain.proceed(chain.request()).also { response ->
-            if (response.code == HTTP_UPGRADE_REQUIRED) gate.markRequired()
+            if (response.code == HTTP_UPGRADE_REQUIRED && response.request.url.sameOriginAs(api)) gate.markRequired()
         }
 
     private companion object {
