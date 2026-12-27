@@ -1,9 +1,13 @@
 package io.github.utshabasak.bookstorebd.core.datastore
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.common.truth.Truth.assertThat
 import io.github.utshabasak.bookstorebd.core.model.SessionUser
 import io.github.utshabasak.bookstorebd.core.model.ThemePreference
+import io.github.utshabasak.bookstorebd.core.testing.InMemoryPreferences
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -30,11 +34,10 @@ class StoresTest {
     }
 
     private fun TestScope.settingsStore() =
-        SettingsStore(
-            PreferenceDataStoreFactory.create(scope = backgroundScope) {
-                File(folder.root, "settings.preferences_pb")
-            },
-        )
+        SettingsStore(preferences("settings"), preferences("device"))
+
+    private fun TestScope.preferences(name: String) =
+        PreferenceDataStoreFactory.create(scope = backgroundScope) { File(folder.root, "$name.preferences_pb") }
 
     private val user = SessionUser(id = "u1", username = "nusrat", email = "nusrat@example.com", isAdmin = false)
 
@@ -100,6 +103,56 @@ class StoresTest {
 
             assertThat(first).matches("[A-Za-z0-9_-]{32}")
             assertThat(second).isEqualTo(first)
+        }
+
+    @Test
+    fun `the installation's own values stay out of the settings file, which is backed up`() =
+        runTest {
+            val settings = InMemoryPreferences()
+            val store = SettingsStore(settings, InMemoryPreferences())
+
+            store.installId()
+            store.setPushToken("push-token")
+            store.sawVersion(1100)
+            store.setNotificationsAsked()
+
+            assertThat(settings.data.first().asMap()).isEmpty()
+        }
+
+    private val fromOlderVersion =
+        preferencesOf(
+            stringPreferencesKey("theme") to "Dark",
+            stringPreferencesKey("install_id") to "old-installation-id",
+            stringPreferencesKey("push_token") to "old-push-token",
+        )
+
+    @Test
+    fun `updating the app moves the installation's own values, and keeps the settings`() =
+        runTest {
+            val settings = InMemoryPreferences().apply { updateData { fromOlderVersion } }
+            val migration = DeviceValuesMigration(settings) { true }
+
+            assertThat(migration.shouldMigrate(emptyPreferences())).isTrue()
+            val device = migration.migrate(emptyPreferences())
+            migration.cleanUp()
+
+            assertThat(device[stringPreferencesKey("install_id")]).isEqualTo("old-installation-id")
+            assertThat(device[stringPreferencesKey("push_token")]).isEqualTo("old-push-token")
+            assertThat(settings.data.first()).isEqualTo(preferencesOf(stringPreferencesKey("theme") to "Dark"))
+            assertThat(migration.shouldMigrate(device)).isFalse()
+        }
+
+    @Test
+    fun `a backup restored to a new phone does not bring the old phone's id`() =
+        runTest {
+            val settings = InMemoryPreferences().apply { updateData { fromOlderVersion } }
+            val migration = DeviceValuesMigration(settings) { false }
+
+            val device = migration.migrate(emptyPreferences())
+            migration.cleanUp()
+
+            assertThat(device.asMap()).isEmpty()
+            assertThat(settings.data.first()).isEqualTo(preferencesOf(stringPreferencesKey("theme") to "Dark"))
         }
 
     @Test
