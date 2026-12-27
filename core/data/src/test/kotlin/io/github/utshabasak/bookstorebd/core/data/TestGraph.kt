@@ -108,7 +108,7 @@ class TestGraph(
     val mappers = Mappers(ImageUrls(config.siteUrl))
     val session =
         SessionManager(sessionStore, sessionApi, keys, mappers, cache, setOf(DataModule.providesHttpCacheCleanUp(base)), config, dispatcher)
-    private val apiClient = NetworkModule.providesApiClient(base, session, session)
+    private val apiClient = NetworkModule.providesApiClient(base, config, session, session)
     val api = NetworkModule.providesBookStoreApi(apiClient, config, json)
     val auth = AuthRepository(api, sessionApi, session, keys, settings, mappers, config, json, dispatcher)
     val cart = CartRepository(api, cache, mappers, json, session)

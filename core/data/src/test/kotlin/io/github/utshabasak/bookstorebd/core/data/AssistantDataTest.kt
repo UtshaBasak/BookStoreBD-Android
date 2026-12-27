@@ -51,7 +51,7 @@ class AssistantDataTest {
 
     /** Wired as the app wires it: the signed-in client, with resending switched off. */
     private val assistant by lazy {
-        val client = NetworkModule.providesApiClient(graph.base, graph.session, graph.session)
+        val client = NetworkModule.providesApiClient(graph.base, graph.config, graph.session, graph.session)
         AssistantRepository(
             AccountNetworkModule.providesAssistantApi(client, graph.config, graph.json),
             catalogue,
@@ -181,7 +181,7 @@ class AssistantDataTest {
         }
 
     private fun repositoryOn(other: TestGraph): AssistantRepository {
-        val client = NetworkModule.providesApiClient(other.base, other.session, other.session)
+        val client = NetworkModule.providesApiClient(other.base, other.config, other.session, other.session)
         return AssistantRepository(
             AccountNetworkModule.providesAssistantApi(client, other.config, other.json),
             catalogue,
