@@ -55,12 +55,18 @@ class SettingsStore
 
         /**
          * The highest version code any update check has seen, so a phone that
-         * starts offline still knows an update is waiting. Only ever rises.
+         * starts offline still knows an update is waiting. It rises, until
+         * [forgetVersionSeen] clears it.
          */
         val newestVersionSeen: Flow<Int> = device.data.map { it[NEWEST_VERSION_SEEN] ?: 0 }
 
         suspend fun sawVersion(versionCode: Int) {
             device.edit { prefs -> if (versionCode > (prefs[NEWEST_VERSION_SEEN] ?: 0)) prefs[NEWEST_VERSION_SEEN] = versionCode }
+        }
+
+        /** The release seen was withdrawn: no newer version is waiting. */
+        suspend fun forgetVersionSeen() {
+            device.edit { it.remove(NEWEST_VERSION_SEEN) }
         }
 
         /**
