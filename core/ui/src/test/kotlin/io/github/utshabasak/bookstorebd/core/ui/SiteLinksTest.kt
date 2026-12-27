@@ -68,6 +68,16 @@ class SiteLinksTest {
     }
 
     @Test
+    fun `an endless link is cut short`() {
+        val endless = "x".repeat(200_000)
+
+        assertThat((routeForSiteLink("/filter?search=$endless") as CatalogueRoute).search).hasLength(300)
+        assertThat((routeForSiteLink("/add-book?title=$endless") as ListBookRoute).title).hasLength(300)
+        assertThat((routeForSiteLink("/wanted?ask=$endless") as WantedRoute).ask).hasLength(300)
+        assertThat((routeForSiteLink("/shop/$endless") as ShopRoute).username).hasLength(300)
+    }
+
+    @Test
     fun `pages the app does not have are left to the website`() {
         assertThat(routeForSiteLink("/privacy")).isNull()
         assertThat(routeForSiteLink("/book")).isNull()
