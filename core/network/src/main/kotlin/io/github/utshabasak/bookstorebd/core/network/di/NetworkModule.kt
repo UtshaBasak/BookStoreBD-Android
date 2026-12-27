@@ -6,6 +6,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.utshabasak.bookstorebd.core.common.RequestLanguage
 import io.github.utshabasak.bookstorebd.core.network.AccessTokenInterceptor
 import io.github.utshabasak.bookstorebd.core.network.AccessTokenProvider
 import io.github.utshabasak.bookstorebd.core.network.BookStoreApi
@@ -59,6 +60,7 @@ object NetworkModule {
     fun providesBaseClient(
         config: NetworkConfig,
         gate: UpdateGate,
+        language: RequestLanguage,
         @ApplicationContext context: Context,
     ): OkHttpClient =
         OkHttpClient
@@ -69,7 +71,7 @@ object NetworkModule {
             .callTimeout(CALL_TIMEOUT_S, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .cache(Cache(File(context.cacheDir, "http"), HTTP_CACHE_BYTES))
-            .addInterceptor(ClientHeadersInterceptor(config.apiBaseUrl.toHttpUrl(), config))
+            .addInterceptor(ClientHeadersInterceptor(config.apiBaseUrl.toHttpUrl(), config, language))
             .addInterceptor(UpdateRequiredInterceptor(config.apiBaseUrl.toHttpUrl(), gate))
             .apply {
                 if (config.logHttp) {

@@ -1,6 +1,6 @@
 package io.github.utshabasak.bookstorebd.core.data.repository
 
-import io.github.utshabasak.bookstorebd.core.data.util.RequestLanguage
+import io.github.utshabasak.bookstorebd.core.common.RequestLanguage
 import io.github.utshabasak.bookstorebd.core.datastore.SettingsStore
 import io.github.utshabasak.bookstorebd.core.model.AppError
 import io.github.utshabasak.bookstorebd.core.model.AssistantReply

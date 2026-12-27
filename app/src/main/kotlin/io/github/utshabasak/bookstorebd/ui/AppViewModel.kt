@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.utshabasak.bookstorebd.core.data.inbox.NotificationRepository
+import io.github.utshabasak.bookstorebd.core.data.repository.AccountLanguage
 import io.github.utshabasak.bookstorebd.core.data.repository.CartRepository
 import io.github.utshabasak.bookstorebd.core.data.repository.ConfigRepository
 import io.github.utshabasak.bookstorebd.core.data.repository.SettingsRepository
@@ -43,6 +44,7 @@ class AppViewModel
         private val session: SessionManager,
         private val config: ConfigRepository,
         private val notifications: NotificationRepository,
+        private val accountLanguage: AccountLanguage,
     ) : ViewModel() {
         val theme: StateFlow<ThemePreference?> =
             settings.theme.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -70,6 +72,11 @@ class AppViewModel
         /** Android has been asked, or did not need to be; it is not asked again. */
         fun notificationsAsked() {
             viewModelScope.launch { settings.setNotificationsAsked() }
+        }
+
+        /** The app is on screen in its language: [chosen] when the person picked it rather than the phone. */
+        fun languageShown(chosen: Boolean) {
+            viewModelScope.launch { accountLanguage.sync(chosen) }
         }
 
         private val opening = MutableStateFlow<NavKey?>(null)

@@ -1,6 +1,7 @@
 package io.github.utshabasak.bookstorebd.core.data
 
 import com.google.common.truth.Truth.assertThat
+import io.github.utshabasak.bookstorebd.core.data.repository.AccountLanguage
 import io.github.utshabasak.bookstorebd.core.model.AppError
 import io.github.utshabasak.bookstorebd.core.model.CodeAction
 import io.github.utshabasak.bookstorebd.core.model.Gender
@@ -19,6 +20,7 @@ import io.github.utshabasak.bookstorebd.core.model.SetupItem
 import io.github.utshabasak.bookstorebd.core.model.WantedDraft
 import io.github.utshabasak.bookstorebd.core.model.WantedResult
 import io.github.utshabasak.bookstorebd.core.network.dto.OrderLineDto
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -80,6 +82,52 @@ class AccountDataTest {
             respond(204, "")
             graph.session.signOut()
             assertThat(graph.profiles.profile.first()).isNull()
+        }
+
+    private fun language(
+        graph: TestGraph,
+        scope: CoroutineScope,
+    ) = AccountLanguage(graph.accountApi, graph.session, { graph.language }, graph.settings, graph.live(scope), graph.json)
+
+    @Test
+    fun `switching the language while signed in tells the shop once`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val graph = TestGraph(server)
+            signedIn(graph)
+            val language = language(graph, backgroundScope)
+            language.sync(chosen = false)
+            val before = server.requestCount
+            respond(200, """{"language":"bn"}""")
+
+            graph.language = "bn"
+            language.sync(chosen = true)
+            language.sync(chosen = true)
+
+            assertThat(server.requestCount).isEqualTo(before + 1)
+            val sent = server.takeRequest()
+            assertThat(sent.url.encodedPath).isEqualTo("/api/v1/user/me/language")
+            assertThat(sent.headers["Accept-Language"]).isEqualTo("bn")
+            assertThat(sent.body!!.utf8()).isEqualTo("""{"language":"bn"}""")
+            graph.close()
+        }
+
+    @Test
+    fun `a switch the shop did not hear of is told again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val graph = TestGraph(server)
+            signedIn(graph)
+            val language = language(graph, backgroundScope)
+            graph.settings.setLanguageTold("en")
+            graph.language = "bn"
+            respond(503, "")
+            respond(200, """{"language":"bn"}""")
+
+            language.sync(chosen = true)
+            assertThat(graph.settings.languageTold()).isEqualTo("en")
+            language.sync(chosen = true)
+
+            assertThat(graph.settings.languageTold()).isEqualTo("bn")
+            graph.close()
         }
 
     @Test

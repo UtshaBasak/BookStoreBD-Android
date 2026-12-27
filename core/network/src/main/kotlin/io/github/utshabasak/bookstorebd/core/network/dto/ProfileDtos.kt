@@ -98,3 +98,9 @@ data class InviteSentDto(
     val message: String = "",
     val sent: Int = 0,
 )
+
+/** `bn` or `en`. */
+@Serializable
+data class LanguageDto(
+    val language: String,
+)

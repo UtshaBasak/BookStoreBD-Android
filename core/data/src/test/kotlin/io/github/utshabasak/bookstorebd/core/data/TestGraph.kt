@@ -102,8 +102,11 @@ class TestGraph(
     val sessionStore = SessionStore(InMemoryPreferences(), ReversingCipher())
     val settings = SettingsStore(InMemoryPreferences(), InMemoryPreferences())
     val gate = UpdateGate()
+
+    /** The language the app is in. */
+    var language = "en"
     private val dispatcher = UnconfinedTestDispatcher()
-    val base = NetworkModule.providesBaseClient(config, gate, context)
+    val base = NetworkModule.providesBaseClient(config, gate, { language }, context)
     private val sessionApi = NetworkModule.providesSessionApi(base, config, json)
     val mappers = Mappers(ImageUrls(config.siteUrl))
     val session =
@@ -116,9 +119,10 @@ class TestGraph(
     val accountMappers = AccountMappers(ImageUrls(config.siteUrl), config.siteUrl)
     private val orderApi = AccountNetworkModule.providesOrderApi(apiClient, config, json)
     val uploader = ImageUploader(orderApi, base, json, dispatcher)
+    val accountApi = AccountNetworkModule.providesAccountApi(apiClient, config, json)
     val profiles =
         ProfileRepository(
-            AccountNetworkModule.providesAccountApi(apiClient, config, json),
+            accountApi,
             cache,
             accountMappers,
             json,
