@@ -94,6 +94,20 @@ class ProfileTest {
         }
 
     @Test
+    fun `a phone number saved on the website does not stop the rest being saved`() =
+        runTest {
+            every { profiles.profile } returns flowOf(profile.copy(phone = "0255012345"))
+            coEvery { profiles.update(any()) } returns Outcome.Success(profile)
+            val vm = editor()
+            vm.edit { it.copy(address = "House 4, Road 7") }
+
+            vm.save()
+
+            assertThat(vm.uiState.value.problems).isEmpty()
+            coVerify(exactly = 1) { profiles.update(any()) }
+        }
+
+    @Test
     fun `saves a normalised bKash number, and shows a wrong current password on its field`() =
         runTest {
             val sent = slot<ProfileChanges>()

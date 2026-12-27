@@ -47,7 +47,8 @@ class AccountMappers(
             address = dto.address.orEmpty(),
             phone = dto.phone.orEmpty(),
             bkashMerchant = dto.bkashMerchant.orEmpty(),
-            dateOfBirth = dto.dateOfBirth.orEmpty(),
+            // Kept as a moment on the server; a birthday is only its day.
+            dateOfBirth = dto.dateOfBirth.orEmpty().take(ISO_DAY_LENGTH),
             gender = Gender.entries.firstOrNull { it.apiValue == dto.gender },
             twoFactor = dto.twoFactor,
             passwordSet = dto.passwordSet,
@@ -230,5 +231,8 @@ class AccountMappers(
 
     private companion object {
         const val STARS = 5
+
+        /** "1995-03-02" of "1995-03-02T00:00:00.000Z". */
+        const val ISO_DAY_LENGTH = 10
     }
 }

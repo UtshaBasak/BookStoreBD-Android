@@ -317,7 +317,10 @@ class EditProfileViewModel
             buildMap {
                 val form = current.form
                 if (form.username.trim().length !in USERNAME_LENGTH) put(FormField.Username, null)
-                if (form.phone.isNotBlank() && !isBdMobile(normaliseBd(form.phone))) put(FormField.Phone, null)
+                // Only a number typed here is checked. The website takes any, and one saved there must not keep
+                // the rest of the form from being saved.
+                val phoneChanged = form.phone != current.savedForm.phone
+                if (phoneChanged && form.phone.isNotBlank() && !isBdMobile(normaliseBd(form.phone))) put(FormField.Phone, null)
                 if (form.bkash.isNotBlank() && !isBdMobile(normaliseBd(form.bkash))) put(FormField.Bkash, null)
                 if (form.newPassword.isNotEmpty() && current.passwordCheck?.ok == false) put(FormField.NewPassword, null)
                 if (current.needsCurrentPassword && form.currentPassword.isEmpty()) put(FormField.CurrentPassword, null)
