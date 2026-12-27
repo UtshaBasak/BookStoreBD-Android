@@ -50,6 +50,7 @@ import io.github.utshabasak.bookstorebd.core.model.CatalogueSort
 import io.github.utshabasak.bookstorebd.core.model.CategoryCount
 import io.github.utshabasak.bookstorebd.core.model.CategoryGroup
 import io.github.utshabasak.bookstorebd.core.ui.ShopPerks
+import io.github.utshabasak.bookstorebd.core.ui.categoryLabel
 import io.github.utshabasak.bookstorebd.core.ui.currentLocale
 import io.github.utshabasak.bookstorebd.core.ui.formatCount
 import io.github.utshabasak.bookstorebd.core.ui.navigation.CatalogueRoute
@@ -156,7 +157,7 @@ internal fun CategoryTiles(
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(emoji, style = MaterialTheme.typography.headlineSmall)
-                    Text(tile.name, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                    Text(categoryLabel(tile.name, locale), style = MaterialTheme.typography.titleSmall, maxLines = 2)
                     if (tile.books > 0) {
                         Text(
                             pluralStringResource(R.plurals.feature_home_books, tile.books, formatCount(tile.books, locale)),
@@ -178,6 +179,7 @@ internal fun CategoriesSheet(
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val locale = currentLocale()
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
             stringResource(R.string.feature_home_chip_categories),
@@ -188,12 +190,14 @@ internal fun CategoriesSheet(
             items(groups, key = { it.name }) { group ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        "${group.emoji} ${group.name}",
+                        "${group.emoji} ${categoryLabel(group.name, locale)}",
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.semantics { heading() },
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        group.items.forEach { category -> SuggestionChip(onClick = { onPick(category) }, label = { Text(category) }) }
+                        group.items.forEach { category ->
+                            SuggestionChip(onClick = { onPick(category) }, label = { Text(categoryLabel(category, locale)) })
+                        }
                     }
                 }
             }

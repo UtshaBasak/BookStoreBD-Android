@@ -85,6 +85,7 @@ import io.github.utshabasak.bookstorebd.core.ui.conditionLabel
 import io.github.utshabasak.bookstorebd.core.ui.currentLocale
 import io.github.utshabasak.bookstorebd.core.ui.formatDate
 import io.github.utshabasak.bookstorebd.core.ui.formatTaka
+import io.github.utshabasak.bookstorebd.core.ui.placeLabel
 import io.github.utshabasak.bookstorebd.core.ui.readableWidth
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -532,7 +533,7 @@ private fun DeliveryCard(order: Order) {
             Text(delivery.phone, style = MaterialTheme.typography.bodyMedium)
             Text(delivery.address, style = MaterialTheme.typography.bodyMedium)
             Text(
-                listOf(delivery.district, delivery.division).filter {
+                listOf(placeLabel(delivery.district, currentLocale()), placeLabel(delivery.division, currentLocale())).filter {
                     it.isNotBlank()
                 }.joinToString(", "),
                 style = MaterialTheme.typography.bodyMedium,

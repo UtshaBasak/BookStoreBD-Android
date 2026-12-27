@@ -56,6 +56,19 @@ class CoreUiTest {
         )
 
     @Test
+    fun `the shop's lists are shown in the app's language, and one it does not know as it is`() {
+        val bangla = Locale.forLanguageTag("bn")
+
+        assertThat(categoryLabel("Bangla Literature", bangla)).isEqualTo("বাংলা সাহিত্য")
+        assertThat(categoryLabel("Kids & teens", bangla)).isEqualTo("শিশু ও কিশোর")
+        assertThat(categoryLabel("Novels", Locale.ENGLISH)).isEqualTo("Novels")
+        assertThat(categoryLabel("Steampunk", bangla)).isEqualTo("Steampunk")
+        assertThat(placeLabel("Cox's Bazar", bangla)).isEqualTo("কক্সবাজার")
+        assertThat(placeLabel("Dhaka", Locale.ENGLISH)).isEqualTo("Dhaka")
+        assertThat(paymentLabel("Cash on Delivery", bangla)).isEqualTo("ক্যাশ অন ডেলিভারি")
+    }
+
+    @Test
     fun `writes taka as the shop does, in English and in Bangla`() {
         assertThat(formatTaka(1200.0, Locale.ENGLISH)).isEqualTo("৳1,200")
         assertThat(formatTaka(150000.0, Locale.ENGLISH)).isEqualTo("৳1,50,000")

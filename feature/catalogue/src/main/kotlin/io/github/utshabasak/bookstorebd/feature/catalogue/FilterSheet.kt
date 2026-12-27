@@ -40,7 +40,9 @@ import io.github.utshabasak.bookstorebd.core.model.CatalogueQuery
 import io.github.utshabasak.bookstorebd.core.model.CategoryGroup
 import io.github.utshabasak.bookstorebd.core.model.digitsOnly
 import io.github.utshabasak.bookstorebd.core.ui.BOOK_CONDITIONS
+import io.github.utshabasak.bookstorebd.core.ui.categoryLabel
 import io.github.utshabasak.bookstorebd.core.ui.conditionLabel
+import io.github.utshabasak.bookstorebd.core.ui.currentLocale
 import io.github.utshabasak.bookstorebd.core.ui.rememberFullSheetState
 
 /**
@@ -55,6 +57,7 @@ internal fun FilterSheet(
     onApply: (CatalogueQuery) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val locale = currentLocale()
     var type by rememberSaveable { mutableStateOf(current.type) }
     var condition by rememberSaveable { mutableStateOf(current.condition) }
     var categories by rememberSaveable { mutableStateOf(current.categories.toList()) }
@@ -143,7 +146,7 @@ internal fun FilterSheet(
 
             groups.forEach { group ->
                 Text(
-                    "${group.emoji} ${group.name}",
+                    "${group.emoji} ${categoryLabel(group.name, locale)}",
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
                 )
@@ -157,7 +160,7 @@ internal fun FilterSheet(
                                 categories =
                                     if (selected) categories.filterNot { it.equals(category, ignoreCase = true) } else categories + category
                             },
-                            label = { Text(category) },
+                            label = { Text(categoryLabel(category, locale)) },
                         )
                     }
                 }

@@ -106,6 +106,7 @@ import io.github.utshabasak.bookstorebd.core.ui.ReviewsSection
 import io.github.utshabasak.bookstorebd.core.ui.ShopPerks
 import io.github.utshabasak.bookstorebd.core.ui.SkeletonScreen
 import io.github.utshabasak.bookstorebd.core.ui.WishlistButton
+import io.github.utshabasak.bookstorebd.core.ui.categoryLabel
 import io.github.utshabasak.bookstorebd.core.ui.conditionLabel
 import io.github.utshabasak.bookstorebd.core.ui.currentLocale
 import io.github.utshabasak.bookstorebd.core.ui.formatCount
@@ -642,7 +643,7 @@ private fun Details(
         if (book.categories.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 book.categories.forEach { category ->
-                    AssistChip(onClick = { onOpen(CatalogueRoute(category = category)) }, label = { Text(category) })
+                    AssistChip(onClick = { onOpen(CatalogueRoute(category = category)) }, label = { Text(categoryLabel(category, locale)) })
                 }
             }
         }

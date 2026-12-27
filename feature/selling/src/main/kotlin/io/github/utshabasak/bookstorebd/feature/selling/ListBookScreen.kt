@@ -73,6 +73,7 @@ import io.github.utshabasak.bookstorebd.core.model.digitsOnly
 import io.github.utshabasak.bookstorebd.core.scanner.IsbnScanner
 import io.github.utshabasak.bookstorebd.core.scanner.ScanBarcodeButton
 import io.github.utshabasak.bookstorebd.core.ui.BOOK_CONDITIONS
+import io.github.utshabasak.bookstorebd.core.ui.categoryLabel
 import io.github.utshabasak.bookstorebd.core.ui.conditionLabel
 import io.github.utshabasak.bookstorebd.core.ui.currentLocale
 import io.github.utshabasak.bookstorebd.core.ui.formatCount
@@ -379,6 +380,7 @@ private fun Categories(
     state: ListBookUiState,
     onToggle: (String) -> Unit,
 ) {
+    val locale = currentLocale()
     val missing = ListingProblem.Categories in state.problems
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.feature_selling_categories))
@@ -388,10 +390,14 @@ private fun Categories(
             color = if (missing) MaterialTheme.colorScheme.error else BookStoreTheme.colors.textMuted,
         )
         state.groups.forEach { group ->
-            Text("${group.emoji} ${group.name}", style = MaterialTheme.typography.labelLarge)
+            Text("${group.emoji} ${categoryLabel(group.name, locale)}", style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 group.items.forEach { name ->
-                    FilterChip(selected = name in state.draft.categories, onClick = { onToggle(name) }, label = { Text(name) })
+                    FilterChip(
+                        selected = name in state.draft.categories,
+                        onClick = { onToggle(name) },
+                        label = { Text(categoryLabel(name, locale)) },
+                    )
                 }
             }
         }
