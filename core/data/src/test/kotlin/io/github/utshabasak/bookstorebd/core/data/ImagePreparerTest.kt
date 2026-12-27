@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -37,7 +38,7 @@ class ImagePreparerTest {
 
     /** The JPEG with a metadata segment (APP1, where EXIF lives) put in after its first marker. */
     private fun ByteArray.withMetadata(text: String): ByteArray {
-        val payload = "Exif\u0000\u0000$text".toByteArray()
+        val payload = "Exif\u0000\u0000$text".toByteArray(Charsets.ISO_8859_1)
         val length = payload.size + 2
         val segment = byteArrayOf(0xFF.toByte(), 0xE1.toByte(), (length shr 8).toByte(), length.toByte()) + payload
         return copyOfRange(0, 2) + segment + copyOfRange(2, size)
@@ -58,6 +59,23 @@ class ImagePreparerTest {
             assertThat(sent.bytes.toString(Charsets.ISO_8859_1)).doesNotContain("GPS 23.7461")
             assertThat(BitmapFactory.decodeByteArray(sent.bytes, 0, sent.bytes.size).width).isEqualTo(64)
             assertThat(sent.mimeType).isEqualTo("image/jpeg")
+        }
+
+    /** EXIF holding one thing: the picture is to be turned a quarter to the right to stand upright. */
+    private val sideways =
+        byteArrayOf(0x4D, 0x4D, 0, 0x2A, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0)
+
+    @Test
+    @Config(sdk = [27])
+    fun `a sideways photo is sent upright from Android 8 too`() =
+        runTest {
+            val wide = Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.GRAY) }
+            val original = jpeg(wide, quality = 90).withMetadata(sideways.toString(Charsets.ISO_8859_1))
+
+            val sent = preparer.prepare(saved(original), ImagePurpose.Photo)!!
+
+            val shown = BitmapFactory.decodeByteArray(sent.bytes, 0, sent.bytes.size)
+            assertThat(shown.width to shown.height).isEqualTo(40 to 80)
         }
 
     @Test
