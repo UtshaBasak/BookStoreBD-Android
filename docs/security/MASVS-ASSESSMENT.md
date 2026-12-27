@@ -10,8 +10,8 @@ before the work described here.
 | Date | 27 December 2026 |
 | Builds | `githubRelease` and `playRelease`, built from source: 0.10.0 as it stood on `main`, with the December library updates, and 0.11.0 |
 | Static analysis | MobSF 4.7.2, run locally in Docker with no network, and a read of the whole source |
-| Tests on a device | A debug build on an Android 17 emulator, against a local copy of the server |
-| Not tested | The live site and its server, which no part of this work contacted |
+| Tests on a device | A debug build on an Android 17 emulator, against a local copy of the server; the minified release build, on the same emulator with no network |
+| Not tested | The live site and its server. The app under test talked to the local copy only; Android itself may have asked the site for its public app-link file, as it does for any app that lists a site |
 
 ## Result
 
@@ -94,7 +94,7 @@ so that group does not apply.
 | --- | :---: | :---: | --- |
 | PRIVACY-1: access to data is kept to a minimum | Fail | Pass | The camera and notifications are asked for when used, never at launch ([AndroidManifest.xml:5](../../core/scanner/src/main/AndroidManifest.xml#L5)); no location, contacts or storage permission. Fixed: F19, photos that carried where they were taken, and F20 |
 | PRIVACY-2: the person is not identified | Fail | Pass | No analytics or advertising library: MobSF knows 432 trackers and finds none. A push carries an id and no text. Fixed: F5, an installation id that followed its owner to another phone |
-| PRIVACY-3: data use is clear | Pass | Pass | The privacy policy is linked from Account, the assistant and, from 0.11.0, sign-up ([AuthScreens.kt:182](../../feature/auth/src/main/kotlin/io/github/utshabasak/bookstorebd/feature/auth/AuthScreens.kt#L182)) |
+| PRIVACY-3: data use is clear | Pass | Pass | The privacy policy is linked from Account, the assistant and, from 0.11.0, sign-up ([AuthScreens.kt:184](../../feature/auth/src/main/kotlin/io/github/utshabasak/bookstorebd/feature/auth/AuthScreens.kt#L184)) |
 | PRIVACY-4: people control their data | Pass | Pass | Account → Privacy and data: what is remembered, a download of everything, and deleting the account ([PrivacyScreen.kt:288](../../feature/profile/src/main/kotlin/io/github/utshabasak/bookstorebd/feature/profile/PrivacyScreen.kt#L288)) |
 
 ## Findings and fixes
