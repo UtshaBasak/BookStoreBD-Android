@@ -24,7 +24,9 @@
     <string name="feature_auth_send_again">নতুন কোড পাঠান</string>
     <string name="feature_auth_sign_up_code_sent">%1$s দিয়ে নিবন্ধন করা গেলে একটি কোড আসছে। শেষ করতে কোডটি লিখুন।</string>
     <string name="feature_auth_create_account">অ্যাকাউন্ট খুলুন</string>
-    <string name="feature_auth_terms_note">অ্যাকাউন্ট খোলার মাধ্যমে আপনি ওয়েবসাইটে থাকা শপের শর্তাবলি ও গোপনীয়তা নীতিতে সম্মতি দিচ্ছেন।</string>
+    <string name="feature_auth_terms_note">অ্যাকাউন্ট খোলার মাধ্যমে আপনি নিশ্চিত করছেন যে আপনার বয়স ১৮ বা তার বেশি, এবং পরিষেবার শর্তাবলি ও গোপনীয়তা নীতিতে সম্মতি দিচ্ছেন।</string>
+    <string name="feature_auth_terms">পরিষেবার শর্তাবলি</string>
+    <string name="feature_auth_privacy">গোপনীয়তা নীতি</string>
     <string name="feature_auth_reset_intro">আপনার ঠিকানা লিখুন, আমরা একটি কোড ই-মেইল করব।</string>
     <string name="feature_auth_reset_code_sent">এই ঠিকানায় অ্যাকাউন্ট থাকলে একটি কোড আসছে। কোড আর নতুন পাসওয়ার্ড লিখুন।</string>
     <string name="feature_auth_reset_button">পাসওয়ার্ড রিসেট করুন</string>

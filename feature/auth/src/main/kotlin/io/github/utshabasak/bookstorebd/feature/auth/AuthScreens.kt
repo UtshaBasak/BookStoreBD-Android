@@ -2,6 +2,7 @@ package io.github.utshabasak.bookstorebd.feature.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -140,6 +141,7 @@ fun SignUpScreen(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPage: (String) -> Unit = {},
 ) {
     AuthFrame(
         title = if (state.awaitingCode) R.string.feature_auth_code_title else R.string.feature_auth_sign_up_title,
@@ -177,6 +179,12 @@ fun SignUpScreen(
             style = MaterialTheme.typography.bodySmall,
             color = BookStoreTheme.colors.textMuted,
         )
+        val pages = listOf(R.string.feature_auth_terms to state.termsUrl, R.string.feature_auth_privacy to state.privacyUrl)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            pages.filter { (_, page) -> page.isNotBlank() }.forEach { (label, page) ->
+                TextButton(onClick = { onOpenPage(page) }) { Text(stringResource(label)) }
+            }
+        }
         TextButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.feature_auth_have_account)) }
     }
 }
