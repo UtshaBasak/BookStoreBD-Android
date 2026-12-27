@@ -70,6 +70,12 @@ overdue.
 - Problems in Android itself, Google Play services, or other third-party
   services rather than in how this app uses them
 
+## How the app is assessed
+
+The [MASVS assessment](docs/security/MASVS-ASSESSMENT.md) takes the app through
+every control of the OWASP Mobile Application Security Verification Standard,
+with the code behind each verdict and what was fixed.
+
 ## Verifying an APK
 
 Every release APK is signed with the same certificate. Its SHA-256 fingerprint

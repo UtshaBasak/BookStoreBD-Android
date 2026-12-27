@@ -19,7 +19,7 @@ merged.
 
 ## Getting set up
 
-You need JDK 21 and the Android SDK command-line tools with platform 37, with
+You need JDK 21 and the Android SDK command-line tools with platform 37.1, with
 `ANDROID_HOME` set. Android Studio is optional.
 
 ```bash

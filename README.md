@@ -188,7 +188,8 @@ content and a short note while it waits.
 - **Light and dark themes**, following the phone or chosen in the app, in the
   website's colours (violet, sunset orange and yellow) and Plus Jakarta Sans
 - **English and Bangla**, with Bangla digits and Indian-style number grouping
-  for prices (৳১,০৫০)
+  for prices (৳১,০৫০), and the shop's own messages, e-mails and notifications
+  in the language the app is in
 - **Accessibility:** TalkBack labels, 48 dp touch targets, font scaling, and a
   test that checks colour contrast
 - **Offline-friendly:** screens open from a saved copy when the phone is
@@ -260,7 +261,7 @@ update is guaranteed to come from the same source. Step-by-step help is in the
 
 | Area | Choice |
 | --- | --- |
-| Language | Kotlin 2.4, coroutines and Flow |
+| Language | Kotlin 2.5, coroutines and Flow |
 | UI | Jetpack Compose, Material 3, Navigation 3 with type-safe routes |
 | Architecture | Single activity, MVVM with unidirectional data flow, offline-first repositories |
 | Dependency injection | Hilt |
@@ -371,7 +372,7 @@ keystore/               The shared debug signing key (public by design)
 ### Requirements
 
 - JDK 21 (for example [Eclipse Temurin](https://adoptium.net))
-- The Android SDK command-line tools with platform 37, and `ANDROID_HOME` set
+- The Android SDK command-line tools with platform 37.1, and `ANDROID_HOME` set
 - Android Studio is optional: everything builds from the command line
 
 ### Build and run
@@ -468,7 +469,8 @@ newest one. The `github` build reads it, and the website's
 background. When a newer version is out:
 
 1. a notice stays in the notification shade until the app is updated;
-2. the app downloads the APK by itself and verifies its SHA-256;
+2. the app downloads the APK by itself, only ever from this repository's
+   releases, and verifies its SHA-256, version and signing certificate;
 3. the app asks to be updated before it can be used again, with the website
    as the way in meanwhile;
 4. Android installs the update. The first update the app installs itself
@@ -488,8 +490,13 @@ the BookStoreBD server, which passes them to Google's Gemini API to answer;
 the app keeps no copy of the conversation. It sends only
 what the shop needs to work, the same as the website, and follows the website's
 [privacy policy](https://bookstorebd-loum.onrender.com/privacy). Saved data
-stays on the phone, is excluded from cloud backups where it holds account
-details, and is removed on sign-out.
+stays on the phone. Backups hold the settings and the language and nothing
+else, chat photos are never written to storage, and what belongs to an account
+is removed on sign-out.
+
+The app is assessed against the OWASP Mobile Application Security Verification
+Standard, control by control, in the
+[MASVS assessment](docs/security/MASVS-ASSESSMENT.md).
 
 ---
 
