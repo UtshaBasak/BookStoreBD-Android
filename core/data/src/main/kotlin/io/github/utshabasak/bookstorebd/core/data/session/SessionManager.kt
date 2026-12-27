@@ -55,6 +55,7 @@ class SessionManager
         private val deviceKeys: DeviceKeys,
         private val mappers: Mappers,
         private val cache: ResponseCache,
+        private val cleanUps: Set<@JvmSuppressWildcards SignOutCleanUp>,
         config: NetworkConfig,
         @Dispatcher(BookStoreDispatchers.IO) private val io: CoroutineDispatcher,
     ) : AccessTokenProvider,
@@ -226,6 +227,8 @@ class SessionManager
                     val signedOut = store.user.first()
                     store.clear()
                     signedOut?.let { cache.forgetUser(it.id) }
+                    // One that fails, say on a full disk, does not keep the others or the sign-out from happening.
+                    cleanUps.forEach { val _ = runCatching { it.clean() } }
                     // Without its session the key is of no use, so failing to delete it changes nothing.
                     val _ = runCatching { deviceKeys.deleteKey() }
                 }

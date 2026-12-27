@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.utshabasak.bookstorebd.core.data.cache.ResponseCache
+import io.github.utshabasak.bookstorebd.core.data.di.DataModule
 import io.github.utshabasak.bookstorebd.core.data.inbox.ChatRepository
 import io.github.utshabasak.bookstorebd.core.data.inbox.LiveUpdates
 import io.github.utshabasak.bookstorebd.core.data.inbox.NotificationRepository
@@ -105,7 +106,8 @@ class TestGraph(
     val base = NetworkModule.providesBaseClient(config, gate, context)
     private val sessionApi = NetworkModule.providesSessionApi(base, config, json)
     val mappers = Mappers(ImageUrls(config.siteUrl))
-    val session = SessionManager(sessionStore, sessionApi, keys, mappers, cache, config, dispatcher)
+    val session =
+        SessionManager(sessionStore, sessionApi, keys, mappers, cache, setOf(DataModule.providesHttpCacheCleanUp(base)), config, dispatcher)
     private val apiClient = NetworkModule.providesApiClient(base, session, session)
     val api = NetworkModule.providesBookStoreApi(apiClient, config, json)
     val auth = AuthRepository(api, sessionApi, session, keys, settings, mappers, config, json, dispatcher)

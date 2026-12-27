@@ -15,6 +15,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import okhttp3.Request
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -258,6 +259,45 @@ class SessionTest {
             graph.session.signOut()
 
             assertThat(tokenWhileAsking).isNull()
+            graph.close()
+        }
+
+    private fun TestGraph.keptOnDisk(): List<String> =
+        base.cache!!
+            .urls()
+            .asSequence()
+            .toList()
+
+    @Test
+    fun `an answer to a signed-in request is not kept in the HTTP cache on disk`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val graph = TestGraph(server)
+            signedIn(graph)
+            respond(200, """[{"_id":"b1","title":"Deyal","price":450,"cartQuantity":1}]""")
+
+            graph.cart.refresh()
+
+            assertThat(graph.cart.cart.first()).hasSize(1)
+            assertThat(graph.keptOnDisk()).isEmpty()
+            graph.close()
+        }
+
+    @Test
+    fun `signing out empties the HTTP cache an older version may have filled`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val graph = TestGraph(server)
+            signedIn(graph)
+            respond(200, "[]")
+            graph.base
+                .newCall(Request.Builder().url(server.url("/api/v1/purchase/orders")).build())
+                .execute()
+                .use { it.body.string() }
+            assertThat(graph.keptOnDisk()).hasSize(1)
+            respond(204, "")
+
+            graph.session.signOut()
+
+            assertThat(graph.keptOnDisk()).isEmpty()
             graph.close()
         }
 
