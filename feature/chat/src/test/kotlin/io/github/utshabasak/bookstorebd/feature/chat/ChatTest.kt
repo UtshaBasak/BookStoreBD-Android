@@ -1,5 +1,6 @@
 package io.github.utshabasak.bookstorebd.feature.chat
 
+import android.net.Uri
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -72,6 +73,27 @@ class ChatTest {
         }
 
     @Test
+    fun `a photo waits above the message box until it is sent, and can be taken back`() =
+        runTest {
+            val repository = repository()
+            val vm = chatModel(repository)
+
+            vm.choosePhoto(Uri.parse("content://photos/1"))
+            assertThat(vm.uiState.value.canSend).isTrue()
+            coVerify(exactly = 0) { repository.send(any(), any(), any()) }
+
+            vm.choosePhoto(null)
+            assertThat(vm.uiState.value.canSend).isFalse()
+
+            vm.choosePhoto(Uri.parse("content://photos/2"))
+            vm.setDraft("The back cover")
+            vm.sendDraft()
+            assertThat(vm.uiState.value.photo).isNull()
+            assertThat(vm.uiState.value.bubbles.last().localPhoto).isEqualTo(Uri.parse("content://photos/2"))
+            coVerify(exactly = 1) { repository.send(seller, "The back cover", any()) }
+        }
+
+    @Test
     fun `a message shows at once, and stays on screen to try again when it does not go`() =
         runTest {
             val repository = repository()
@@ -79,7 +101,7 @@ class ChatTest {
             val vm = chatModel(repository)
 
             vm.setDraft("Is it signed?")
-            vm.sendText()
+            vm.sendDraft()
 
             val last = vm.uiState.value.bubbles.last()
             assertThat(last.message.text).isEqualTo("Is it signed?")

@@ -94,7 +94,11 @@ data class ChatUiState(
     val hasOlder: Boolean = false,
     val error: AppError? = null,
     val draft: String = "",
-)
+    /** A photo chosen and not yet sent, shown above the message box; it can still be taken back. */
+    val photo: Uri? = null,
+) {
+    val canSend: Boolean get() = draft.isNotBlank() || photo != null
+}
 
 sealed interface ChatEvent {
     data class Failed(
@@ -201,14 +205,15 @@ class ChatViewModel
             state.update { it.copy(draft = text.take(MAX_LENGTH)) }
         }
 
-        fun sendText() {
-            val text = state.value.draft.trim()
-            if (text.isEmpty()) return
-            state.update { it.copy(draft = "") }
-            send(text, photo = null)
-        }
+        fun choosePhoto(uri: Uri?) = state.update { it.copy(photo = uri) }
 
-        fun sendPhoto(uri: Uri) = send(state.value.draft.trim().also { if (it.isNotEmpty()) state.update { s -> s.copy(draft = "") } }, uri)
+        /** Sends what is in the box, with the photo above it when there is one. */
+        fun sendDraft() {
+            val current = state.value
+            if (!current.canSend) return
+            state.update { it.copy(draft = "", photo = null) }
+            send(current.draft.trim(), current.photo)
+        }
 
         /** Tries a message that did not go again. */
         fun retry(bubble: Bubble) {

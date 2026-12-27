@@ -25,4 +25,5 @@
     <string name="feature_chat_attach">ছবি যুক্ত করুন</string>
     <string name="feature_chat_write">মেসেজ লিখুন</string>
     <string name="feature_chat_send">পাঠান</string>
+    <string name="feature_chat_remove_photo">ছবিটি বাদ দিন</string>
 </resources>

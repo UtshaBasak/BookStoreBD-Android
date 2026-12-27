@@ -21,7 +21,6 @@ import io.github.utshabasak.bookstorebd.core.ui.ErrorSnackbarEffect
 import io.github.utshabasak.bookstorebd.core.ui.navigation.ChatRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.MessagesRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.Navigator
-import io.github.utshabasak.bookstorebd.core.ui.navigation.ShopRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.SignInRoute
 
 /** Registers the conversations and a conversation. */
@@ -58,7 +57,7 @@ private fun ChatDestination(
     val name by viewModel.name.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var failure by remember { mutableStateOf<AppError?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(viewModel::sendPhoto) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(viewModel::choosePhoto) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onScreen(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.onScreen(false) }
     LaunchedEffect(viewModel) {
@@ -80,11 +79,11 @@ private fun ChatDestination(
                 onRetryLoad = viewModel::load,
                 onLoadOlder = viewModel::loadOlder,
                 onDraft = viewModel::setDraft,
-                onSend = viewModel::sendText,
+                onSend = viewModel::sendDraft,
                 onPickPhoto = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onRetry = viewModel::retry,
                 onDelete = viewModel::delete,
-                onOpenShop = { if (name.isNotBlank()) navigator.navigate(ShopRoute(name)) },
+                onRemovePhoto = { viewModel.choosePhoto(null) },
             ),
     )
 }

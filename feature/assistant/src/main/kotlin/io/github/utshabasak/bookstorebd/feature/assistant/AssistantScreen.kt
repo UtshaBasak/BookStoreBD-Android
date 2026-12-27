@@ -595,7 +595,7 @@ private fun QuestionBox(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             )
-            VoiceButton(enabled = state.available && !state.pending, onHeard = actions.onInput)
+            VoiceButton(state.voiceLanguage, enabled = state.available && !state.pending, onHeard = actions.onInput)
             IconButton(onClick = actions.onSend, enabled = state.canSend) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.feature_assistant_send))
             }
@@ -603,16 +603,20 @@ private fun QuestionBox(
     }
 }
 
-/** Speaking a question, in the app's language, with the phone's own speech recogniser; hidden where there is none. */
+/**
+ * Speaking a question, in the language chosen for voice search or else the app's, with the
+ * phone's own speech recogniser; hidden where there is none.
+ */
 @Composable
 private fun VoiceButton(
+    chosenLanguage: String?,
     enabled: Boolean,
     onHeard: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val available = remember { SpeechRecognizer.isRecognitionAvailable(context) }
     if (!available) return
-    val language = if (currentLocale().language == "bn") "bn-BD" else "en-US"
+    val language = chosenLanguage ?: if (currentLocale().language == "bn") "bn-BD" else "en-US"
     val prompt = stringResource(R.string.feature_assistant_input)
     val voice =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
