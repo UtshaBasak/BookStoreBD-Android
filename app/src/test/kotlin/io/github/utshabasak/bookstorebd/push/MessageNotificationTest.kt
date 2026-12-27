@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import io.github.utshabasak.bookstorebd.core.datastore.SettingsStore
 import io.github.utshabasak.bookstorebd.core.model.Conversation
 import io.github.utshabasak.bookstorebd.core.testing.InMemoryPreferences
@@ -77,6 +78,17 @@ class MessageNotificationTest {
         assertThat(shadowOf(locked).contentText.toString()).isEqualTo("Unlock your phone to see it")
         assertThat(NotificationCompat.getActionCount(locked)).isEqualTo(0)
         assertThat(locked.contentIntent).isNull()
+    }
+
+    @Test
+    fun `answering or marking as read needs the phone unlocked`() {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        notifier.showMessage(conversation)
+
+        val actions = messageNotification().actions.toList()
+        assertThat(actions).hasSize(2)
+        actions.forEach { assertWithMessage(it.title.toString()).that(it.isAuthenticationRequired).isTrue() }
     }
 
     @Test
