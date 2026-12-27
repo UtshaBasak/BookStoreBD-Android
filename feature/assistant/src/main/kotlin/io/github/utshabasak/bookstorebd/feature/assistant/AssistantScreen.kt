@@ -1,5 +1,11 @@
 package io.github.utshabasak.bookstorebd.feature.assistant
 
+import android.content.Intent
+import android.net.Uri
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +36,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
@@ -62,6 +69,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -80,6 +88,7 @@ import io.github.utshabasak.bookstorebd.core.model.AssistantLink
 import io.github.utshabasak.bookstorebd.core.model.AssistantOrder
 import io.github.utshabasak.bookstorebd.core.model.AssistantReply
 import io.github.utshabasak.bookstorebd.core.model.Book
+import io.github.utshabasak.bookstorebd.core.model.FeedbackReason
 import io.github.utshabasak.bookstorebd.core.model.OrderStatus
 import io.github.utshabasak.bookstorebd.core.ui.BookCard
 import io.github.utshabasak.bookstorebd.core.ui.currentLocale
@@ -105,7 +114,8 @@ data class AssistantActions(
     val onChat: (AssistantHandover, Boolean) -> Unit,
     val onEmail: (String) -> Unit,
     val onSignIn: () -> Unit,
-    val onFeedback: (Int, Boolean) -> Unit,
+    /** Whether an answer helped, and if not, why. */
+    val onFeedback: (Int, Boolean, FeedbackReason?) -> Unit,
     val onAskWanted: (Int) -> Unit,
 )
 
@@ -160,6 +170,9 @@ fun AssistantScreen(
                 }
                 if (state.pending) item(key = "thinking") { Thinking() }
                 state.error?.let { error -> item(key = "error") { Failure(error, state, actions) } }
+                if (state.offerStartersAgain) {
+                    item(key = "starters-again") { Starters(enabled = true, welcome = false, onAsk = actions.onAsk) }
+                }
             }
         }
     }
@@ -190,13 +203,16 @@ private fun Notice(onOpenPrivacy: () -> Unit) {
 private fun Starters(
     enabled: Boolean,
     onAsk: (String) -> Unit,
+    welcome: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(R.string.feature_assistant_welcome),
-            style = MaterialTheme.typography.bodyLarge,
-            color = BookStoreTheme.colors.textMuted,
-        )
+        if (welcome) {
+            Text(
+                stringResource(R.string.feature_assistant_welcome),
+                style = MaterialTheme.typography.bodyLarge,
+                color = BookStoreTheme.colors.textMuted,
+            )
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             STARTERS.forEach { starter ->
                 val question = stringResource(starter)
@@ -367,21 +383,19 @@ private fun Handover(
             )
             if (handover.chatWith != null) {
                 if (signedIn) {
-                    if (handover.toSeller) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .toggleable(value = summary, role = Role.Checkbox, onValueChange = { summary = it }),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = summary, onCheckedChange = null)
-                            Text(
-                                stringResource(R.string.feature_assistant_handover_summary),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(start = 12.dp),
-                            )
-                        }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(value = summary, role = Role.Checkbox, onValueChange = { summary = it }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = summary, onCheckedChange = null)
+                        Text(
+                            stringResource(R.string.feature_assistant_handover_summary),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
                     }
                     Button(onClick = { actions.onChat(handover, summary) }) {
                         Text(stringResource(R.string.feature_assistant_handover_chat, chatName))
@@ -429,10 +443,11 @@ private fun Wanted(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Feedback(
     message: AssistantMessage,
-    onFeedback: (Int, Boolean) -> Unit,
+    onFeedback: (Int, Boolean, FeedbackReason?) -> Unit,
 ) {
     if (message.feedbackSent) {
         Text(
@@ -442,16 +457,45 @@ private fun Feedback(
             modifier = Modifier.padding(vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
         )
     } else {
-        Row {
-            IconButton(onClick = { onFeedback(message.id, true) }) {
-                Icon(Icons.Outlined.ThumbUp, contentDescription = stringResource(R.string.feature_assistant_helpful))
+        var askingWhy by rememberSaveable { mutableStateOf(false) }
+        Column {
+            Row {
+                IconButton(onClick = { onFeedback(message.id, true, null) }) {
+                    Icon(Icons.Outlined.ThumbUp, contentDescription = stringResource(R.string.feature_assistant_helpful))
+                }
+                IconButton(onClick = { askingWhy = true }) {
+                    Icon(Icons.Outlined.ThumbDown, contentDescription = stringResource(R.string.feature_assistant_not_helpful))
+                }
             }
-            IconButton(onClick = { onFeedback(message.id, false) }) {
-                Icon(Icons.Outlined.ThumbDown, contentDescription = stringResource(R.string.feature_assistant_not_helpful))
+            if (askingWhy) {
+                Text(
+                    stringResource(R.string.feature_assistant_what_went_wrong),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BookStoreTheme.colors.textMuted,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FeedbackReason.entries.forEach { reason ->
+                        SuggestionChip(
+                            onClick = { onFeedback(message.id, false, reason) },
+                            label = { Text(stringResource(reason.label)) },
+                        )
+                    }
+                }
             }
         }
     }
 }
+
+private val FeedbackReason.label: Int
+    get() =
+        when (this) {
+            FeedbackReason.Wrong -> R.string.feature_assistant_reason_wrong
+            FeedbackReason.Unhelpful -> R.string.feature_assistant_reason_unhelpful
+            FeedbackReason.OffTopic -> R.string.feature_assistant_reason_off_topic
+            FeedbackReason.Slow -> R.string.feature_assistant_reason_slow
+            FeedbackReason.Other -> R.string.feature_assistant_reason_other
+        }
 
 @Composable
 private fun Thinking() {
@@ -466,6 +510,7 @@ private fun Thinking() {
 }
 
 /** Why the last question got no answer, in the server's words where it gave any. The question waits in the box. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Failure(
     error: AppError,
@@ -490,7 +535,18 @@ private fun Failure(
             if (state.available) {
                 Text(stringResource(R.string.feature_assistant_error_keeps_question), style = MaterialTheme.typography.bodySmall)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Out of questions for today: the shop's own search, and how it all works, still answer.
+                if (error is AppError.RateLimited) {
+                    if (state.input.isNotBlank()) {
+                        TextButton(onClick = { actions.onOpenLink("/filter?search=" + Uri.encode(state.input.trim())) }) {
+                            Text(stringResource(R.string.feature_assistant_search_instead))
+                        }
+                    }
+                    TextButton(onClick = { actions.onOpenLink("/how-it-works") }) {
+                        Text(stringResource(R.string.feature_assistant_how_it_works))
+                    }
+                }
                 // A visitor shares the daily questions with everyone on the same network; an account has its own.
                 if (error is AppError.RateLimited && !state.signedIn) {
                     TextButton(onClick = actions.onSignIn) { Text(stringResource(R.string.feature_assistant_sign_in_for_more)) }
@@ -539,10 +595,49 @@ private fun QuestionBox(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             )
+            VoiceButton(enabled = state.available && !state.pending, onHeard = actions.onInput)
             IconButton(onClick = actions.onSend, enabled = state.canSend) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.feature_assistant_send))
             }
         }
+    }
+}
+
+/** Speaking a question, in the app's language, with the phone's own speech recogniser; hidden where there is none. */
+@Composable
+private fun VoiceButton(
+    enabled: Boolean,
+    onHeard: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val available = remember { SpeechRecognizer.isRecognitionAvailable(context) }
+    if (!available) return
+    val language = if (currentLocale().language == "bn") "bn-BD" else "en-US"
+    val prompt = stringResource(R.string.feature_assistant_input)
+    val voice =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            // Put in the box to be read and changed; sending it is still the person's to do.
+            result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?.let(onHeard)
+        }
+    IconButton(
+        onClick = {
+            val _ =
+                runCatching {
+                    voice.launch(
+                        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+                            .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt),
+                    )
+                }
+        },
+        enabled = enabled,
+    ) {
+        Icon(Icons.Outlined.Mic, contentDescription = stringResource(R.string.feature_assistant_speak))
     }
 }
 

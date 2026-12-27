@@ -27,6 +27,7 @@ import io.github.utshabasak.bookstorebd.core.model.AssistantReply
 import io.github.utshabasak.bookstorebd.core.model.AssistantWantedOffer
 import io.github.utshabasak.bookstorebd.core.model.Book
 import io.github.utshabasak.bookstorebd.core.model.ChatTurn
+import io.github.utshabasak.bookstorebd.core.model.FeedbackReason
 import io.github.utshabasak.bookstorebd.core.model.Outcome
 import io.github.utshabasak.bookstorebd.core.model.SessionUser
 import io.github.utshabasak.bookstorebd.core.model.WantedDraft
@@ -80,7 +81,7 @@ class AssistantTest {
         AssistantHandover(toSeller = true, chatWith = "seller@example.com", name = "rahim_books", bookTitle = "Himu", email = null)
 
     private val noActions =
-        AssistantActions({}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, { _, _ -> }, {})
+        AssistantActions({}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, { _, _, _ -> }, {})
 
     private fun show(
         state: AssistantUiState,
@@ -223,6 +224,16 @@ class AssistantTest {
             assertThat(model.uiState.value.canSend).isFalse()
             coVerify(exactly = 1) { assistant.ask(any(), any()) }
         }
+
+    @Test
+    fun `after an answer it could not give, the starting questions are offered again`() {
+        val plain = answered(reply())
+
+        assertThat(plain.offerStartersAgain).isFalse()
+        assertThat(answered(reply().copy(fallback = true)).offerStartersAgain).isTrue()
+        assertThat(plain.copy(error = AppError.Offline).offerStartersAgain).isTrue()
+        assertThat(plain.copy(error = AppError.RateLimited(null)).offerStartersAgain).isFalse()
+    }
 
     @Test
     fun `a thumbs up or down is sent once for an answer`() =
@@ -422,6 +433,31 @@ class AssistantTest {
         compose.onNodeWithText("Thinking…").assertExists()
         compose.onNodeWithContentDescription("This answer helped").assertExists()
         compose.onNodeWithContentDescription("This answer did not help").assertExists()
+    }
+
+    @Test
+    fun `an answer that did not help asks why, and says so to the shop`() {
+        var sent: Triple<Int, Boolean, FeedbackReason?>? = null
+        show(answered(reply()), noActions.copy(onFeedback = { id, helpful, reason -> sent = Triple(id, helpful, reason) }))
+
+        compose.onNodeWithContentDescription("This answer did not help").performScrollTo().performClick()
+        assertThat(sent).isNull()
+        compose.onNodeWithText("Off topic").performScrollTo().performClick()
+
+        assertThat(sent).isEqualTo(Triple(1, false, FeedbackReason.OffTopic))
+    }
+
+    @Test
+    fun `over the limit, the shop's own search is offered for the question`() {
+        var opened = ""
+        show(
+            AssistantUiState(input = "Himu & Rupa", error = AppError.RateLimited("That is all for today.")),
+            noActions.copy(onOpenLink = { opened = it }),
+        )
+
+        compose.onNodeWithText("Search the shop for this").performScrollTo().performClick()
+
+        assertThat(opened).isEqualTo("/filter?search=Himu%20%26%20Rupa")
     }
 
     @Test

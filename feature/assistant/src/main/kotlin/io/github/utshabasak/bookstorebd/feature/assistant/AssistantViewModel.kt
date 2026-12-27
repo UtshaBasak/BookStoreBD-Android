@@ -13,6 +13,7 @@ import io.github.utshabasak.bookstorebd.core.data.session.UserSession
 import io.github.utshabasak.bookstorebd.core.model.AppError
 import io.github.utshabasak.bookstorebd.core.model.AssistantReply
 import io.github.utshabasak.bookstorebd.core.model.ChatTurn
+import io.github.utshabasak.bookstorebd.core.model.FeedbackReason
 import io.github.utshabasak.bookstorebd.core.model.Outcome
 import io.github.utshabasak.bookstorebd.core.model.WantedDraft
 import io.github.utshabasak.bookstorebd.core.ui.navigation.AssistantRoute
@@ -56,6 +57,12 @@ data class AssistantUiState(
     val privacy: String = "",
 ) {
     val canSend: Boolean get() = available && !pending && input.isNotBlank()
+
+    /** After an answer the assistant could not give, the starting questions are a way on, as on the website. */
+    val offerStartersAgain: Boolean
+        get() =
+            messages.isNotEmpty() && available && !pending &&
+                ((error != null && error !is AppError.RateLimited) || (error == null && messages.last().reply?.fallback == true))
 
     /** The person's last few questions, oldest first, for a summary handed to a seller. */
     fun lastQuestions(count: Int = SUMMARY_QUESTIONS): List<String> = messages.filter { it.fromUser }.takeLast(count).map { it.text }
@@ -147,16 +154,17 @@ class AssistantViewModel
             }
         }
 
-        /** A thumbs up or down for one answer, sent once. */
+        /** A thumbs up, or down with what was wrong, for one answer, sent once. */
         fun feedback(
             messageId: Int,
             helpful: Boolean,
+            reason: FeedbackReason? = null,
         ) {
             val message = state.value.messages.firstOrNull { it.id == messageId } ?: return
             val requestId = message.reply?.requestId.orEmpty()
             if (message.feedbackSent || requestId.isEmpty()) return
             update(messageId) { it.copy(feedbackSent = true) }
-            viewModelScope.launch { assistant.feedback(requestId, helpful) }
+            viewModelScope.launch { assistant.feedback(requestId, helpful, reason) }
         }
 
         /** Posts the book this answer offered on the Wanted board, now that the person has asked for it. */
