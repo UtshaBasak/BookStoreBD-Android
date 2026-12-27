@@ -94,3 +94,6 @@ sealed interface WantedResult {
         val bookId: String?,
     ) : WantedResult
 }
+
+/** The longest reason the shop takes with a report of a review. */
+const val REPORT_REASON_LIMIT = 200

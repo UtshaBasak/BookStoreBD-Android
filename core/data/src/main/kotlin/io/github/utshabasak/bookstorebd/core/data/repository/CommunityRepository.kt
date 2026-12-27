@@ -6,6 +6,7 @@ import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import io.github.utshabasak.bookstorebd.core.model.Outcome
+import io.github.utshabasak.bookstorebd.core.model.REPORT_REASON_LIMIT
 import io.github.utshabasak.bookstorebd.core.model.ReviewDraft
 import io.github.utshabasak.bookstorebd.core.model.ReviewPage
 import io.github.utshabasak.bookstorebd.core.model.ReviewTarget
@@ -81,7 +82,7 @@ class CommunityRepository
             reason: String,
         ): Outcome<String> =
             apiCall(json) {
-                api.report(target.kind, reviewId, FlagRequest(reason.trim().takeIf { it.isNotEmpty() }))
+                api.report(target.kind, reviewId, FlagRequest(reason.trim().take(REPORT_REASON_LIMIT).takeIf { it.isNotEmpty() }))
             }.map { it.message }
 
         fun wanted(query: WantedQuery): Flow<PagingData<WantedItem>> =

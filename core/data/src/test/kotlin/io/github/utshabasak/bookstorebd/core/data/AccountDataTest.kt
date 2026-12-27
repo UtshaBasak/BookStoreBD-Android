@@ -131,6 +131,18 @@ class AccountDataTest {
         }
 
     @Test
+    fun `a long reason for a report is cut to what the shop takes`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val graph = TestGraph(server)
+            respond(200, """{"message":"Thanks. An administrator will look at it."}""")
+
+            graph.community.report(ReviewTarget.OfBook("b1"), "r1", "x".repeat(900))
+
+            assertThat(server.takeRequest().body!!.utf8()).isEqualTo("""{"reason":"${"x".repeat(200)}"}""")
+            graph.close()
+        }
+
+    @Test
     fun `an e-mail change waits for its code, then the session carries on under the new address`() =
         runTest(UnconfinedTestDispatcher()) {
             val graph = TestGraph(server)
