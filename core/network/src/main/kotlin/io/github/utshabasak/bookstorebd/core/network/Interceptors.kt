@@ -11,23 +11,36 @@ import okhttp3.Route
 /**
  * Names the app on every request: `X-Client` is what the API's version check
  * reads (docs/API-VERSIONING.md on the server); the User-Agent shows in logs.
+ * The phone's model and Android version are for the shop alone: GitHub and the
+ * host of the pictures are told the app's name and version, and no more.
  */
 class ClientHeadersInterceptor(
+    private val api: HttpUrl,
     private val config: NetworkConfig,
 ) : Interceptor {
     private val userAgent =
         "BookStoreBD-Android/${config.versionName} (${config.versionCode}; Android ${config.androidRelease}; ${config.deviceName.ascii()})"
 
     override fun intercept(chain: Interceptor.Chain): Response =
-        chain.proceed(
-            chain
-                .request()
-                .newBuilder()
-                .header("X-Client", "android/${config.versionCode}")
-                .header("User-Agent", userAgent)
-                .header("Accept", "application/json")
-                .build(),
-        )
+        if (chain.request().url.sameOriginAs(api)) {
+            chain.proceed(forTheShop(chain.request()))
+        } else {
+            chain.proceed(
+                chain
+                    .request()
+                    .newBuilder()
+                    .header("User-Agent", "BookStoreBD-Android/${config.versionName}")
+                    .build(),
+            )
+        }
+
+    private fun forTheShop(request: Request): Request =
+        request
+            .newBuilder()
+            .header("X-Client", "android/${config.versionCode}")
+            .header("User-Agent", userAgent)
+            .header("Accept", "application/json")
+            .build()
 
     // Header values must be ASCII; a phone's name may not be.
     private fun String.ascii(): String = filter { it.code in PRINTABLE_ASCII }.ifBlank { "Android phone" }

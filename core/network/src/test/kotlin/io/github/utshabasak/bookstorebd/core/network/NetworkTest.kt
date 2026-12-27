@@ -45,7 +45,7 @@ class NetworkTest {
         Retrofit
             .Builder()
             .baseUrl(server.url("/api/v1/"))
-            .client(client.newBuilder().addInterceptor(ClientHeadersInterceptor(config)).build())
+            .client(client.newBuilder().addInterceptor(ClientHeadersInterceptor(server.url("/"), config)).build())
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(BookStoreApi::class.java)
@@ -78,6 +78,20 @@ class NetworkTest {
             assertThat(request.headers["X-Client"]).isEqualTo("android/10203")
             assertThat(request.headers["User-Agent"]).isEqualTo("BookStoreBD-Android/1.2.3 (10203; Android 17; Pixel 9)")
         }
+
+    @Test
+    fun `other hosts are not told what phone it is`() {
+        val elsewhere = MockWebServer().apply { start() }
+        elsewhere.enqueue(MockResponse.Builder().body("").build())
+        val client = OkHttpClient.Builder().addInterceptor(ClientHeadersInterceptor(server.url("/"), config)).build()
+
+        client.newCall(Request.Builder().url(elsewhere.url("/cover.jpg")).build()).execute().close()
+
+        val headers = elsewhere.takeRequest().headers
+        assertThat(headers["User-Agent"]).isEqualTo("BookStoreBD-Android/1.2.3")
+        assertThat(headers["X-Client"]).isNull()
+        elsewhere.close()
+    }
 
     @Test
     fun `turns the server's refusals into errors a screen can explain`() =
