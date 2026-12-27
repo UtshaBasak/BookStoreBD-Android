@@ -35,11 +35,10 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.utshabasak.bookstorebd.core.designsystem.theme.BookStoreTheme
 import io.github.utshabasak.bookstorebd.core.model.PasswordCheck
+import io.github.utshabasak.bookstorebd.core.ui.hiddenText
 import io.github.utshabasak.bookstorebd.core.ui.onHardwareEnter
 
 @Composable
@@ -79,7 +78,7 @@ internal fun PasswordField(
         onValueChange = onChange,
         label = { Text(stringResource(label)) },
         singleLine = true,
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        visualTransformation = hiddenText(shown = visible),
         trailingIcon = {
             IconButton(onClick = { visible = !visible }) {
                 Icon(

@@ -19,11 +19,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.utshabasak.bookstorebd.core.model.AppError
 import io.github.utshabasak.bookstorebd.core.model.digitsOnly
 import io.github.utshabasak.bookstorebd.core.ui.errorMessage
+import io.github.utshabasak.bookstorebd.core.ui.hiddenText
 
 /**
  * Moving the account to another e-mail address, as the website does it: the
@@ -126,7 +126,7 @@ internal fun EmailChange(
                         onValueChange = { typed -> actions.onEdit { it.copy(password = typed) } },
                         label = { Text(stringResource(R.string.feature_profile_your_password)) },
                         singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = hiddenText(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth(),
                     )

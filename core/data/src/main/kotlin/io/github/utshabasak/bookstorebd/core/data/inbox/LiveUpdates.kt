@@ -177,7 +177,7 @@ class LiveUpdates
                     }
 
                     text.startsWith(EVENT) -> {
-                        runCatching { dispatch(text.drop(EVENT.length)) }
+                        val _ = runCatching { dispatch(text.drop(EVENT.length)) }
                     }
 
                     text.startsWith(DISCONNECT) -> {

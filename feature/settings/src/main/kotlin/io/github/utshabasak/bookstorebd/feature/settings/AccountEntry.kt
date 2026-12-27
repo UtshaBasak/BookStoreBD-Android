@@ -138,7 +138,7 @@ private fun shareApp(
             .setType("text/plain")
             .putExtra(Intent.EXTRA_SUBJECT, title)
             .putExtra(Intent.EXTRA_TEXT, text)
-    runCatching { context.startActivity(Intent.createChooser(send, title)) }
+    val _ = runCatching { context.startActivity(Intent.createChooser(send, title)) }
 }
 
 /** Opens the phone's e-mail app with a message to [address]. */
@@ -146,5 +146,5 @@ private fun writeTo(
     context: Context,
     address: String,
 ) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:$address".toUri())) }
+    val _ = runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:$address".toUri())) }
 }

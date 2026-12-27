@@ -142,7 +142,7 @@ class SessionManager
         suspend fun signOut() {
             val refreshToken = store.refreshToken()
             if (refreshToken != null) {
-                runCatching { withContext(io) { sessionApi.signOut(RefreshRequest(refreshToken)) } }
+                val _ = runCatching { withContext(io) { sessionApi.signOut(RefreshRequest(refreshToken)) } }
             }
             endLocally()
         }

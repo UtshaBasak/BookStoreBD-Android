@@ -13,7 +13,9 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 /** The settings every Android module shares, application and library alike. */
 internal fun Project.configureKotlinAndroid(android: CommonExtension) {
     android.apply {
-        compileSdk = libs.intVersion("compileSdk")
+        compileSdk {
+            version = release(libs.intVersion("compileSdk")) { minorApiLevel = libs.intVersion("compileSdkMinor") }
+        }
         defaultConfig.minSdk = libs.intVersion("minSdk")
 
         compileOptions.sourceCompatibility = JavaVersion.VERSION_17

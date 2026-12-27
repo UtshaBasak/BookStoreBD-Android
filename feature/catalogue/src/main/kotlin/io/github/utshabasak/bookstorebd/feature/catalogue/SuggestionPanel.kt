@@ -68,7 +68,7 @@ internal fun SuggestionPanel(
             if (recent.isNotEmpty()) item { Heading(stringResource(R.string.feature_catalogue_recent)) }
             items(recent, key = { "recent:$it" }) { term ->
                 ListItem(
-                    headlineContent = { Text(term) },
+                    content = { Text(term) },
                     leadingContent = { Icon(Icons.Outlined.History, contentDescription = null) },
                     trailingContent = {
                         IconButton(onClick = { onForget(term) }) {
@@ -99,7 +99,7 @@ internal fun SuggestionPanel(
             if (found.books.isNotEmpty()) item { Heading(stringResource(R.string.feature_catalogue_books)) }
             items(found.books, key = { "book:${it.id}" }) { book ->
                 ListItem(
-                    headlineContent = { Text(book.title, maxLines = 2) },
+                    content = { Text(book.title, maxLines = 2) },
                     supportingContent = { Text("${book.author} · ${formatTaka(book.salePrice, locale)}") },
                     leadingContent = { BookCover(book.cover, drawnWidth = 40.dp, modifier = Modifier.width(40.dp)) },
                     modifier = Modifier.clickableRow { onBook(book.id) },
@@ -171,7 +171,7 @@ private fun SuggestionRow(
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(text) },
+        content = { Text(text) },
         leadingContent = { Icon(icon, contentDescription = null) },
         trailingContent = count?.let { { Text(it, style = MaterialTheme.typography.labelMedium) } },
         modifier = Modifier.clickableRow(onClick),

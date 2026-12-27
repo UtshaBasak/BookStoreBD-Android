@@ -77,7 +77,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -284,7 +283,7 @@ internal fun GetInTouch(
     onEmail: (String) -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(email) },
+        content = { Text(email) },
         supportingContent = if (location.isNotBlank()) ({ Text(location) }) else null,
         leadingContent = { Icon(Icons.Outlined.Email, contentDescription = null) },
         modifier =
@@ -454,7 +453,7 @@ internal fun TwoStepRow(
     val onDismissProblem = actions.onDismissProblem
     var askPassword by rememberSaveable { mutableStateOf(false) }
     ListItem(
-        headlineContent = { Text(stringResource(R.string.feature_settings_two_step)) },
+        content = { Text(stringResource(R.string.feature_settings_two_step)) },
         supportingContent = {
             Text(stringResource(if (enabled) R.string.feature_settings_two_step_on else R.string.feature_settings_two_step_off))
         },

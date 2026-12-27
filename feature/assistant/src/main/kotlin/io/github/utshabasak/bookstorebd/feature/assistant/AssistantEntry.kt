@@ -116,5 +116,5 @@ private fun writeTo(
     address: String,
 ) {
     val intent = Intent(Intent.ACTION_SENDTO, "mailto:$address".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(intent) }
+    val _ = runCatching { context.startActivity(intent) }
 }

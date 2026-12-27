@@ -411,7 +411,7 @@ private fun UpdateRow(
             }
         }
     ListItem(
-        headlineContent = { Text(stringResource(R.string.feature_settings_updates)) },
+        content = { Text(stringResource(R.string.feature_settings_updates)) },
         supportingContent = { Text(supporting) },
         leadingContent = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
         trailingContent = {
@@ -444,7 +444,7 @@ private fun LinkRow(
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(stringResource(title)) },
+        content = { Text(stringResource(title)) },
         leadingContent = { Icon(icon, contentDescription = null) },
         trailingContent = if (external) ({ Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) }) else null,
         modifier = Modifier.selectable(selected = false, role = Role.Button, onClick = onClick),

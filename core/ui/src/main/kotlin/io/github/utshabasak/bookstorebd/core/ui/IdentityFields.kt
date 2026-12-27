@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.utshabasak.bookstorebd.core.designsystem.theme.BookStoreTheme
 import io.github.utshabasak.bookstorebd.core.model.IdentityCheck
@@ -55,7 +56,7 @@ fun IdentityFields(
                 isError = problem != null,
                 supportingText = problem?.let { { Text(it) } },
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = hiddenText(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -94,3 +95,12 @@ fun IdentityFields(
 }
 
 private const val CODE_LENGTH = 6
+
+/**
+ * Dots in place of what is typed, for passwords, unless it is [shown]. Compose now steers passwords
+ * to its secure text fields, which hold their own text; these forms keep theirs
+ * in the view model, so they stay on this until they are moved over together.
+ */
+@Suppress("DEPRECATION")
+fun hiddenText(shown: Boolean = false): VisualTransformation =
+    if (shown) VisualTransformation.None else PasswordVisualTransformation()

@@ -113,7 +113,7 @@ private fun ChoiceList(
         }
         item {
             ListItem(
-                headlineContent = { Text(stringResource(R.string.feature_notifications_phone_settings)) },
+                content = { Text(stringResource(R.string.feature_notifications_phone_settings)) },
                 supportingContent = { Text(stringResource(R.string.feature_notifications_phone_settings_body)) },
                 trailingContent = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
                 modifier = Modifier.toggleable(value = false, role = Role.Button, onValueChange = { actions.onPhoneSettings() }),

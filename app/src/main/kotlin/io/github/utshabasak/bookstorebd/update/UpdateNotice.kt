@@ -102,7 +102,7 @@ class UpdateNotice
                     .setOnlyAlertOnce(true)
                     .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            runCatching { manager.notify(ID, builder.build()) }
+            val _ = runCatching { manager.notify(ID, builder.build()) }
         }
 
         private companion object {

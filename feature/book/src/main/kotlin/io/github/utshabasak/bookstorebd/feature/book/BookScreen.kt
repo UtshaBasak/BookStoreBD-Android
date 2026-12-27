@@ -580,7 +580,7 @@ private fun SellerRow(
 ) {
     HorizontalDivider()
     ListItem(
-        headlineContent = { Text(seller.username) },
+        content = { Text(seller.username) },
         overlineContent = { Text(stringResource(R.string.feature_book_sold_by)) },
         supportingContent =
             if (seller.ratingCount > 0) {

@@ -410,7 +410,7 @@ private fun Context.openAppSettings() {
     val intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { startActivity(intent) }
+    val _ = runCatching { startActivity(intent) }
 }
 
 private tailrec fun Context.findActivity(): Activity? =

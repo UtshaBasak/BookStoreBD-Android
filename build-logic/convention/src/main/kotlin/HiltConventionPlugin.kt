@@ -17,6 +17,16 @@ class HiltConventionPlugin : Plugin<Project> {
                 add("testImplementation", libs.library("hilt-android-testing"))
                 add("kspTest", libs.library("hilt-compiler"))
             }
+
+            // Hilt reads each class's Kotlin metadata with the library it was released with, which
+            // stops at a Kotlin version newer than itself. The one that matches this Kotlin reads both.
+            configurations.configureEach {
+                resolutionStrategy.eachDependency {
+                    if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+                        useVersion(libs.findVersion("kotlin").get().requiredVersion)
+                    }
+                }
+            }
         }
     }
 }
