@@ -53,7 +53,11 @@ object AppModule {
             selfUpdate = BuildConfig.SELF_UPDATE,
             releasesUrl = BuildConfig.RELEASES_URL,
             shareUrl = BuildConfig.SHARE_URL,
+            downloadsUrl = if (BuildConfig.DEBUG && testingFeed()) "" else "${BuildConfig.RELEASES_URL}/download/",
         )
+
+    /** True when a debug build reads releases from the developer's own computer (-Pbookstore.releaseFeed). */
+    private fun testingFeed(): Boolean = !BuildConfig.RELEASE_FEED_URL.startsWith(BuildConfig.RELEASES_URL)
 
     /**
      * Chat photos are served only to the two people in the conversation, so they load with the session, and are

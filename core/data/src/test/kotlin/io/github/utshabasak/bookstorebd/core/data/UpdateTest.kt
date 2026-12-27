@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import io.github.utshabasak.bookstorebd.core.common.AppBuildInfo
 import io.github.utshabasak.bookstorebd.core.data.repository.ConfigRepository
 import io.github.utshabasak.bookstorebd.core.data.repository.UpdateRepository
+import io.github.utshabasak.bookstorebd.core.model.AppRelease
 import io.github.utshabasak.bookstorebd.core.model.Outcome
 import io.github.utshabasak.bookstorebd.core.network.BaseClientCall
 import io.github.utshabasak.bookstorebd.core.network.ReleaseFeed
@@ -21,6 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.security.MessageDigest
 
 @RunWith(RobolectricTestRunner::class)
 class UpdateTest {
@@ -35,7 +37,8 @@ class UpdateTest {
     private fun release(
         name: String,
         code: Int,
-    ) = """{"versionName":"$name","versionCode":$code,"apkUrl":"https://github.com/x/$name.apk","apkSize":10,"sha256":"$sha"}"""
+    ) = """{"versionName":"$name","versionCode":$code,"apkSize":10,"sha256":"$sha",""" +
+        """"apkUrl":"https://github.com/x/releases/download/v$name/$name.apk"}"""
 
     private fun config(latest: String?) =
         """{"android":{"minVersionCode":0,"latest":${latest ?: "null"}},"auth":{},""" +
@@ -62,6 +65,7 @@ class UpdateTest {
     private fun repository(
         graph: TestGraph,
         selfUpdate: Boolean = true,
+        downloadsUrl: String = "https://github.com/x/releases/download/",
     ): UpdateRepository {
         val config = graph.config.copy(releaseFeedUrl = server.url("/update.json").toString())
         return UpdateRepository(
@@ -70,7 +74,7 @@ class UpdateTest {
             gate = graph.gate,
             download = BaseClientCall(graph.base),
             feed = ReleaseFeed(graph.base, graph.json, config),
-            build = AppBuildInfo("0.1.0", config.versionCode, selfUpdate, "https://github.com/x/releases"),
+            build = AppBuildInfo("0.1.0", config.versionCode, selfUpdate, "https://github.com/x/releases", downloadsUrl = downloadsUrl),
             config = config,
             context = ApplicationProvider.getApplicationContext(),
             io = UnconfinedTestDispatcher(),
@@ -170,6 +174,41 @@ class UpdateTest {
             updates.check()
 
             assertThat(updates.updateRequired.first()).isTrue()
+        }
+
+    @Test
+    fun `an APK from outside this repository's releases is not an update`() =
+        runTest {
+            listOf(
+                "https://apk.example/BookStoreBD.apk",
+                "https://github.com/other/releases/download/v0.9.0/BookStoreBD.apk",
+                "https://github.com/x/releases/download/../../../other/releases/download/v0.9.0/BookStoreBD.apk",
+                "http://github.com/x/releases/download/v0.9.0/BookStoreBD.apk",
+            ).forEach { address ->
+                answer(
+                    200,
+                    config(release("0.9.0", 900).replace("https://github.com/x/releases/download/v0.9.0/0.9.0.apk", address)),
+                    404,
+                    "",
+                )
+                val updates = repository(TestGraph(server))
+
+                assertThat((updates.check() as Outcome.Success).value).isNull()
+                assertThat(updates.updateRequired.first()).isFalse()
+            }
+        }
+
+    @Test
+    fun `a download that goes past the release's size is stopped`() =
+        runTest {
+            val updates = repository(TestGraph(server), downloadsUrl = "")
+            val served = "x".repeat(4096)
+            server.enqueue(MockResponse.Builder().body(served).build())
+            val sha256 = MessageDigest.getInstance("SHA-256").digest(served.toByteArray()).joinToString("") { "%02x".format(it) }
+
+            val result = updates.download(AppRelease("0.9.0", 900, server.url("/a.apk").toString(), 100, sha256, "", "")) { }
+
+            assertThat(result).isInstanceOf(Outcome.Failure::class.java)
         }
 
     @Test

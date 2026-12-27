@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -63,10 +64,14 @@ class UpdateRepository
         private val currentVersion = config.versionCode
         private val feedRelease = MutableStateFlow<AppRelease?>(null)
 
-        /** The newest release either source knows of, when it is newer than this build. */
+        /**
+         * The newest release either source knows of, when it is newer than this build. One whose APK is
+         * anywhere but among this repository's releases is not a release, whoever announced it.
+         */
         val newerRelease: Flow<AppRelease?> =
             combine(configRepository.config, feedRelease) { config, fromFeed ->
                 listOfNotNull(config?.latestRelease, fromFeed)
+                    .filter(::isPublishedHere)
                     .maxByOrNull { it.versionCode }
                     ?.takeIf { it.versionCode > currentVersion }
             }.distinctUntilChanged()
@@ -114,6 +119,14 @@ class UpdateRepository
                 Outcome.Success(newer)
             }
 
+        // Parsed first, so "/download/../../../other/repo" is compared as the address it really is.
+        private fun isPublishedHere(release: AppRelease): Boolean =
+            release.apkUrl
+                .toHttpUrlOrNull()
+                ?.toString()
+                .orEmpty()
+                .startsWith(build.downloadsUrl)
+
         private fun readFeed(): Outcome<AppRelease?> =
             try {
                 Outcome.Success(feed.latest())
@@ -135,6 +148,7 @@ class UpdateRepository
                 folder.listFiles()?.forEach { it.delete() }
                 val target = File(folder, "BookStoreBD-${release.versionName}.apk")
                 try {
+                    val largest = release.apkSize.takeIf { it > 0 } ?: MAX_APK_BYTES
                     val digest = MessageDigest.getInstance("SHA-256")
                     download.stream(release.apkUrl) { input, length ->
                         target.outputStream().use { output ->
@@ -143,6 +157,8 @@ class UpdateRepository
                             while (true) {
                                 val read = input.read(buffer)
                                 if (read < 0) break
+                                // More than the release's own size is not the release: stop before it fills the phone.
+                                if (copied + read > largest) throw IOException("The download is larger than the release")
                                 output.write(buffer, 0, read)
                                 digest.update(buffer, 0, read)
                                 copied += read
@@ -166,5 +182,8 @@ class UpdateRepository
 
         private companion object {
             const val BUFFER_BYTES = 64 * 1024
+
+            /** For a release that does not say its size; the app is a few megabytes. */
+            const val MAX_APK_BYTES = 100L * 1024 * 1024
         }
     }
