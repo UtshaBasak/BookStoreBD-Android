@@ -34,7 +34,8 @@ This page lists the website's features and where each one stands in the app.
 | Checkout with the books listed and changed in place, cash on delivery, promo codes and their tips, the e-mail address for the order, and one order per checkout however often it is retried | ✅ |
 | Order confirmation with the order as placed, books left out or short and why, the receipt and tracking | ✅ |
 | Wanted board: ask for a book, add your voice to a request | ✅ |
-| Ask the shopping assistant, in Bangla and English: books, the shop's rules, your orders, and a hand-over to the seller or the shop | ✅ |
+| Ask the shopping assistant, in Bangla and English, by typing or speaking: books, the shop's rules, your orders, a hand-over to the seller or the shop, and saying why an answer did not help | ✅ |
+| Bangla and English throughout: the shop's messages, e-mails and notifications in the language chosen, and its categories, places and payment method by their Bangla names | ✅ |
 
 ## Account
 
@@ -57,7 +58,7 @@ This page lists the website's features and where each one stands in the app.
 | --- | :---: |
 | Order history with search, status filters and sorting; each order's totals, copying its number, cancelling and returning from the list | ✅ |
 | Books bought, with return and review shortcuts | ✅ |
-| Order tracking with each step, and each book's type, condition and seller | ✅ |
+| Order tracking with each step, each book's type, condition and seller, and who cancelled a book, when and why | ✅ |
 | Cancelling an order, with an optional reason | ✅ |
 | Returns with photos and a bKash refund number | ✅ |
 | Order receipt as a PDF | ✅ |
@@ -127,7 +128,9 @@ keeps itself up to date. Version 0.10.0 adds the website's shopping assistant,
 along with home-screen widgets, replies from message notifications and sharing
 the app. Listings, reviews and chat are also checked automatically on the
 server; flagged content is reviewed by the shop's administrators on the
-website. New shop features will keep arriving on the website first and then in
+website. Version 0.11.0 strengthens the app's security, control by control
+([MASVS assessment](security/MASVS-ASSESSMENT.md)), and brings the shop's own
+words into the app's language. New shop features will keep arriving on the website first and then in
 the app.
 
 Have an idea? Share it in
