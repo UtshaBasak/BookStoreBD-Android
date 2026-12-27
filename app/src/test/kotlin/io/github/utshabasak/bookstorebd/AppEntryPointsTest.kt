@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import io.github.utshabasak.bookstorebd.core.ui.navigation.BookRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.CatalogueRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.ShopRoute
@@ -40,6 +41,28 @@ class AppEntryPointsTest {
         assertThat(screen("/shop/a%2523b")).isEqualTo(ShopRoute("a%23b"))
         assertThat(screen("/book/one%2Ftwo")).isEqualTo(BookRoute("one/two"))
         assertThat(screen("/%61dmin/returns")).isNull()
+    }
+
+    @Test
+    fun `only the website's own https pages are opened`() {
+        val host = BuildConfig.LINK_HOST
+
+        assertThat(websitePage(Uri.parse("https://$host/privacy?from=app#assistant"))).isEqualTo("https://$host/privacy?from=app#assistant")
+        assertThat(websitePage(Uri.parse("https://${host.uppercase()}/privacy"))).isEqualTo("https://$host/privacy")
+        listOf(
+            "https://evil.example/privacy",
+            "https://$host.evil.example/privacy",
+            "https://$host@evil.example/privacy",
+            "https://someone@$host/privacy",
+            "https://$host:8443/privacy",
+            "https://evil.example\\@$host/privacy",
+            "http://$host/privacy",
+            "javascript:alert(1)",
+            "file:///data/data/${BuildConfig.APPLICATION_ID}/files/datastore/session.preferences_pb",
+            "content://media/external/images/1",
+            "intent://$host/#Intent;scheme=https;end",
+            "//$host/privacy",
+        ).forEach { hostile -> assertWithMessage(hostile).that(websitePage(Uri.parse(hostile))).isNull() }
     }
 
     @Test
