@@ -2,10 +2,13 @@ package io.github.utshabasak.bookstorebd.core.data.image
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.core.graphics.applyCanvas
+import androidx.core.graphics.createBitmap
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.utshabasak.bookstorebd.core.common.BookStoreDispatchers
 import io.github.utshabasak.bookstorebd.core.common.Dispatcher
@@ -34,8 +37,11 @@ private const val PHOTO_SIDE = 1600
  * Turns a picture the person chose into bytes ready to upload, scaled to the
  * largest size it will be shown at and saved as a JPEG, as the website does:
  * a phone photograph of several megabytes usually becomes a few hundred
- * kilobytes, which matters on a mobile connection. The original is kept when
- * it is already smaller.
+ * kilobytes, which matters on a mobile connection.
+ *
+ * The original file is never sent, however small it is: it may say where and
+ * when it was taken and on which phone, and a listing's photos are public. What
+ * is drawn again carries the picture and nothing else.
  */
 @Singleton
 class ImagePreparer
@@ -44,20 +50,15 @@ class ImagePreparer
         @ApplicationContext private val context: Context,
         @Dispatcher(BookStoreDispatchers.IO) private val io: CoroutineDispatcher,
     ) {
+        /** The picture as it will be sent, or null when it cannot be read. */
         suspend fun prepare(
             uri: Uri,
             purpose: ImagePurpose,
         ): ImageUpload? =
             withContext(io) {
-                val resolver = context.contentResolver
-                val original = runCatching { resolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() ?: return@withContext null
-                val type = resolver.getType(uri) ?: "image/jpeg"
-                val scaled = runCatching { scale(uri, purpose.maxSide) }.getOrNull()
-                if (scaled != null && scaled.size < original.size) {
-                    ImageUpload(scaled, "image/jpeg", "${purpose.name.lowercase()}.jpg")
-                } else {
-                    ImageUpload(original, type, "${purpose.name.lowercase()}.${type.substringAfter('/')}")
-                }
+                runCatching { scale(uri, purpose.maxSide) }
+                    .getOrNull()
+                    ?.let { ImageUpload(it, "image/jpeg", "${purpose.name.lowercase()}.jpg") }
             }
 
         private fun scale(
@@ -73,8 +74,17 @@ class ImagePreparer
                     bitmap
                 }
             return ByteArrayOutputStream().use { out ->
-                resized.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                onWhite(resized).compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
                 out.toByteArray()
+            }
+        }
+
+        /** A JPEG has no transparency; without a background, what was clear would come out black. */
+        private fun onWhite(bitmap: Bitmap): Bitmap {
+            if (!bitmap.hasAlpha()) return bitmap
+            return createBitmap(bitmap.width, bitmap.height).applyCanvas {
+                drawColor(Color.WHITE)
+                drawBitmap(bitmap, 0f, 0f, null)
             }
         }
 
