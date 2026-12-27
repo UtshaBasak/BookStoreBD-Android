@@ -4,6 +4,7 @@
     <string name="feature_wanted_title">চাহিদার বোর্ড</string>
     <string name="feature_wanted_open">এখনো খোঁজা হচ্ছে</string>
     <string name="feature_wanted_found">পাওয়া গেছে</string>
+    <string name="feature_wanted_found_on">পাওয়া গেছে %1$s</string>
     <string name="feature_wanted_search">বোর্ডে খুঁজুন</string>
     <string name="feature_wanted_most_wanted">সবচেয়ে চাওয়া</string>
     <string name="feature_wanted_newest">নতুন</string>

@@ -227,6 +227,7 @@ class AccountMappers(
             foundBookId = dto.foundBook?.id,
             foundBookTitle = dto.foundBook?.title,
             createdAt = dto.createdAt,
+            foundAt = dto.foundAt,
         )
 
     private companion object {

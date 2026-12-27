@@ -205,7 +205,7 @@ fun WantedScreen(
 }
 
 @Composable
-private fun WantedCard(
+internal fun WantedCard(
     item: WantedItem,
     override: Boolean?,
     actions: WantedActions,
@@ -242,14 +242,22 @@ private fun WantedCard(
             if (item.details.isNotBlank()) Text(item.details, style = MaterialTheme.typography.bodyMedium)
             Text(
                 pluralStringResource(R.plurals.feature_wanted_people, count, formatCount(count, locale)) + " · " +
-                    formatDate(item.createdAt),
+                    if (item.status == WantedStatus.Found && item.foundAt != null) {
+                        stringResource(R.string.feature_wanted_found_on, formatDate(item.foundAt))
+                    } else {
+                        formatDate(item.createdAt)
+                    },
                 style = MaterialTheme.typography.bodySmall,
                 color = BookStoreTheme.colors.textMuted,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (item.status == WantedStatus.Found && item.foundBookId != null) {
-                    Button(onClick = { actions.onOpenBook(item.foundBookId!!) }, modifier = Modifier.heightIn(min = 40.dp)) {
-                        Text(stringResource(R.string.feature_wanted_see_it))
+                val foundBook = item.foundBookId
+                if (item.status == WantedStatus.Found) {
+                    // Once found there is nothing left to join; the listing may have gone since.
+                    if (foundBook != null) {
+                        Button(onClick = { actions.onOpenBook(foundBook) }, modifier = Modifier.heightIn(min = 40.dp)) {
+                            Text(stringResource(R.string.feature_wanted_see_it))
+                        }
                     }
                 } else if (wanted) {
                     FilledTonalButton(onClick = { actions.onToggle(item) }, modifier = Modifier.heightIn(min = 40.dp)) {
