@@ -78,6 +78,7 @@ import io.github.utshabasak.bookstorebd.core.model.OrderStatus
 import io.github.utshabasak.bookstorebd.core.model.Outcome
 import io.github.utshabasak.bookstorebd.core.ui.BookCover
 import io.github.utshabasak.bookstorebd.core.ui.BookRowSkeleton
+import io.github.utshabasak.bookstorebd.core.ui.CancellationDetails
 import io.github.utshabasak.bookstorebd.core.ui.ErrorState
 import io.github.utshabasak.bookstorebd.core.ui.SkeletonBlock
 import io.github.utshabasak.bookstorebd.core.ui.SkeletonScreen
@@ -424,11 +425,14 @@ private fun CancelledNote(order: Order) {
 
 @Composable
 private fun PartlyCancelledNote(order: Order) {
-    Text(
-        pluralStringResource(R.plurals.feature_orders_partly_cancelled, order.cancelledCount, order.cancelledCount, order.lines.size),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            pluralStringResource(R.plurals.feature_orders_partly_cancelled, order.cancelledCount, order.cancelledCount, order.lines.size),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+        order.lines.firstOrNull { it.isCancelled }?.let { CancellationDetails(it) }
+    }
 }
 
 @Composable

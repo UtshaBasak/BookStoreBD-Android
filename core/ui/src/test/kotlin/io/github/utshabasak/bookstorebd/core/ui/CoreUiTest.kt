@@ -27,7 +27,10 @@ import io.github.utshabasak.bookstorebd.core.designsystem.theme.BookStoreTheme
 import io.github.utshabasak.bookstorebd.core.model.AppError
 import io.github.utshabasak.bookstorebd.core.model.Book
 import io.github.utshabasak.bookstorebd.core.model.BookType
+import io.github.utshabasak.bookstorebd.core.model.CancelledBy
 import io.github.utshabasak.bookstorebd.core.model.IdentityCheck
+import io.github.utshabasak.bookstorebd.core.model.OrderLine
+import io.github.utshabasak.bookstorebd.core.model.OrderStatus
 import io.github.utshabasak.bookstorebd.core.model.ReviewBlock
 import io.github.utshabasak.bookstorebd.core.model.ReviewPage
 import io.github.utshabasak.bookstorebd.core.model.ReviewSummary
@@ -54,6 +57,36 @@ class CoreUiTest {
             ratingAverage = 4.5,
             ratingCount = 12,
         )
+
+    @Test
+    fun `a cancelled book says who called it off, when and why`() {
+        val line =
+            OrderLine(
+                id = "l1",
+                orderNumber = "BS-1",
+                status = OrderStatus.Cancelled,
+                bookId = "b1",
+                title = "Deyal",
+                author = "",
+                condition = null,
+                type = BookType.New,
+                price = 450.0,
+                listPrice = 450.0,
+                quantity = 1,
+                sellerEmail = "",
+                createdAt = null,
+                deliveredAt = null,
+                cancelledAt = "2026-11-05T09:00:00Z",
+                cancelledBy = CancelledBy.Seller,
+                cancelReason = "Water damaged",
+                returnStatus = null,
+                returnableUntil = null,
+            )
+        compose.setContent { BookStoreTheme { CancellationDetails(line) } }
+
+        compose.onNodeWithText("Cancelled by the seller · 5 Nov 2026").assertExists()
+        compose.onNodeWithText("Reason: Water damaged").assertExists()
+    }
 
     @Test
     fun `the shop's lists are shown in the app's language, and one it does not know as it is`() {

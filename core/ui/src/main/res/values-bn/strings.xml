@@ -148,4 +148,9 @@
     <string name="core_ui_identity_code">৬ সংখ্যার কোড</string>
     <string name="core_ui_reviews_review_after_delivery">বইটি ডেলিভারি হওয়ার পর আপনি রিভিউ লিখতে পারবেন।</string>
     <string name="core_ui_reviews_rate_after_delivery">এই বিক্রেতার কাছ থেকে আপনার অর্ডার ডেলিভারি হওয়ার পর আপনি রেটিং দিতে পারবেন।</string>
+    <string name="core_ui_cancelled">বাতিল হয়েছে</string>
+    <string name="core_ui_cancelled_by_buyer">ক্রেতা বাতিল করেছেন</string>
+    <string name="core_ui_cancelled_by_seller">বিক্রেতা বাতিল করেছেন</string>
+    <string name="core_ui_cancelled_by_shop">BookStoreBD বাতিল করেছে</string>
+    <string name="core_ui_cancel_reason">কারণ: %1$s</string>
 </resources>
