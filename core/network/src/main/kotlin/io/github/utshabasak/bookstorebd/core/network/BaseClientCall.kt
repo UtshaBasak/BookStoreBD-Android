@@ -5,6 +5,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 import java.io.InputStream
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,8 +14,15 @@ import javax.inject.Singleton
 class BaseClientCall
     @Inject
     constructor(
-        @BaseClient private val client: OkHttpClient,
+        @BaseClient base: OkHttpClient,
     ) {
+        /**
+         * The shared client gives a whole call 90 seconds, which is not enough for an APK on a slow connection,
+         * and an app that must be updated could then never be. A download may take as long as it keeps moving:
+         * the read timeout still ends one that has stalled.
+         */
+        private val client = base.newBuilder().callTimeout(0, TimeUnit.SECONDS).build()
+
         /** Opens [url] and hands the body and its length (or -1) to [read]. */
         fun stream(
             url: String,
