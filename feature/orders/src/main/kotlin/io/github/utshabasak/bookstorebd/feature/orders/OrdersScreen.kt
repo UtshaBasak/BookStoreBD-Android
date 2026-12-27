@@ -72,6 +72,7 @@ import io.github.utshabasak.bookstorebd.core.model.Order
 import io.github.utshabasak.bookstorebd.core.model.OrderLine
 import io.github.utshabasak.bookstorebd.core.model.OrderSort
 import io.github.utshabasak.bookstorebd.core.model.OrderStatus
+import io.github.utshabasak.bookstorebd.core.model.ReturnStatus
 import io.github.utshabasak.bookstorebd.core.ui.BookCover
 import io.github.utshabasak.bookstorebd.core.ui.BookRowSkeleton
 import io.github.utshabasak.bookstorebd.core.ui.EmptyState
@@ -501,6 +502,13 @@ private fun ReturnState(
 
             status != null -> {
                 Pill(returnLabel(status), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+                if (status == ReturnStatus.Approved) {
+                    Text(
+                        stringResource(R.string.feature_orders_return_where),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BookStoreTheme.colors.textMuted,
+                    )
+                }
             }
 
             line.returnableUntil != null -> {

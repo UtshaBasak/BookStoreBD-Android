@@ -107,4 +107,6 @@
     </plurals>
     <string name="feature_orders_line_second_hand">Second-hand</string>
     <string name="feature_orders_free">Free</string>
+    <string name="feature_orders_return_until">You can ask until %1$s.</string>
+    <string name="feature_orders_return_where">We have e-mailed you where to send it.</string>
 </resources>

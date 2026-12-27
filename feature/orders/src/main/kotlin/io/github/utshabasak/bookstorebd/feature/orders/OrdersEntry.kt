@@ -26,6 +26,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.utshabasak.bookstorebd.core.model.AppError
 import io.github.utshabasak.bookstorebd.core.model.Order
+import io.github.utshabasak.bookstorebd.core.model.OrderLine
 import io.github.utshabasak.bookstorebd.core.ui.ErrorSnackbarEffect
 import io.github.utshabasak.bookstorebd.core.ui.PendingMessage
 import io.github.utshabasak.bookstorebd.core.ui.PendingMessageEffect
@@ -104,7 +105,7 @@ private fun OrdersDestination(
                 onOpenOrder = { navigator.navigate(OrderRoute(it)) },
                 onOpenBook = { navigator.navigate(BookRoute(it)) },
                 onReturn = { item ->
-                    navigator.navigate(ReturnRoute(item.order.orderNumber, listOf(item.line.id), listOf(item.line.title)))
+                    navigator.navigate(returnOf(item.order.orderNumber, listOf(item.line)))
                 },
                 onReview = { item -> navigator.navigate(WriteReviewRoute("book", item.line.bookId, item.line.title)) },
                 onShop = { navigator.replace(HomeRoute) },
@@ -116,7 +117,7 @@ private fun OrdersDestination(
                 },
                 onCancel = viewModel::cancel,
                 onReturnLines = { order, lines ->
-                    navigator.navigate(ReturnRoute(order.orderNumber, lines.map { it.id }, lines.map { it.title }))
+                    navigator.navigate(returnOf(order.orderNumber, lines))
                 },
             ),
     )
@@ -175,7 +176,7 @@ private fun OrderDestination(
                     order,
                     lines,
                     ->
-                    navigator.navigate(ReturnRoute(order.orderNumber, lines.map { it.id }, lines.map { it.title }))
+                    navigator.navigate(returnOf(order.orderNumber, lines))
                 },
                 onOpenBook = { navigator.navigate(BookRoute(it)) },
                 onReceipt = { order ->
@@ -251,3 +252,9 @@ private fun ReturnDestination(
             ),
     )
 }
+
+/** The return form for [lines]; the first of their last days is the one to keep to. */
+internal fun returnOf(
+    orderNumber: String,
+    lines: List<OrderLine>,
+): ReturnRoute = ReturnRoute(orderNumber, lines.map { it.id }, lines.map { it.title }, lines.mapNotNull { it.returnableUntil }.minOrNull())

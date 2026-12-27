@@ -66,6 +66,7 @@ import io.github.utshabasak.bookstorebd.core.model.digitsOnly
 import io.github.utshabasak.bookstorebd.core.ui.FormWidth
 import io.github.utshabasak.bookstorebd.core.ui.currentLocale
 import io.github.utshabasak.bookstorebd.core.ui.formatCount
+import io.github.utshabasak.bookstorebd.core.ui.formatDate
 import io.github.utshabasak.bookstorebd.core.ui.navigation.ReturnRoute
 import io.github.utshabasak.bookstorebd.core.ui.onHardwareEnter
 import io.github.utshabasak.bookstorebd.core.ui.readableWidth
@@ -80,6 +81,8 @@ import kotlinx.coroutines.launch
 
 data class ReturnUiState(
     val titles: List<String> = emptyList(),
+    /** The last day the shop takes the request; null when not known. */
+    val until: String? = null,
     val description: String = "",
     val bkash: String = "",
     val photos: List<Uri> = emptyList(),
@@ -116,7 +119,7 @@ class ReturnViewModel
             fun create(route: ReturnRoute): ReturnViewModel
         }
 
-        private val state = MutableStateFlow(ReturnUiState(titles = route.titles))
+        private val state = MutableStateFlow(ReturnUiState(titles = route.titles, until = route.until))
         val uiState: StateFlow<ReturnUiState> = state.asStateFlow()
 
         private val events = Channel<ReturnEvent>(Channel.BUFFERED)
@@ -226,6 +229,13 @@ fun ReturnScreen(
                         modifier = Modifier.semantics { heading() },
                     )
                     state.titles.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                    state.until?.let { day ->
+                        Text(
+                            stringResource(R.string.feature_orders_return_until, formatDate(day)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             item {
