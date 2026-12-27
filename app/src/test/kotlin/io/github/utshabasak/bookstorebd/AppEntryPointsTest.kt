@@ -6,7 +6,9 @@ import android.net.Uri
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import io.github.utshabasak.bookstorebd.core.ui.navigation.BookRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.CatalogueRoute
+import io.github.utshabasak.bookstorebd.core.ui.navigation.ShopRoute
 import io.github.utshabasak.bookstorebd.core.ui.navigation.routeForSiteLink
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,6 +28,18 @@ class AppEntryPointsTest {
         assertThat(sitePath(uri)).isEqualTo("/filter?search=Aparajito%20Bibhutibhushan&deals=1#top")
         assertThat(routeForSiteLink(sitePath(uri))).isEqualTo(CatalogueRoute(search = "Aparajito Bibhutibhushan", dealsOnly = true))
         assertThat(sitePath(Uri.parse("https://${BuildConfig.LINK_HOST}"))).isEqualTo("/")
+    }
+
+    @Test
+    fun `a link's path is decoded once`() {
+        fun screen(path: String) = routeForSiteLink(sitePath(Uri.parse("https://${BuildConfig.LINK_HOST}$path")))
+
+        assertThat(screen("/shop/Boi%20Ghor")).isEqualTo(ShopRoute("Boi Ghor"))
+        assertThat(screen("/shop/What%3F")).isEqualTo(ShopRoute("What?"))
+        assertThat(screen("/shop/50%25%20Off")).isEqualTo(ShopRoute("50% Off"))
+        assertThat(screen("/shop/a%2523b")).isEqualTo(ShopRoute("a%23b"))
+        assertThat(screen("/book/one%2Ftwo")).isEqualTo(BookRoute("one/two"))
+        assertThat(screen("/%61dmin/returns")).isNull()
     }
 
     @Test

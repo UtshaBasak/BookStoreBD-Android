@@ -138,10 +138,13 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-/** A link's path, query and fragment, as the website's own links write them. */
+/**
+ * A link's path, query and fragment, still encoded, as the website's own links write them: they are decoded
+ * once, after being taken apart (core/ui SiteLinks.kt), so an encoded "?" or "/" in a name stays part of it.
+ */
 internal fun sitePath(uri: Uri): String =
     buildString {
-        append(uri.path.orEmpty().ifEmpty { "/" })
+        append(uri.encodedPath.orEmpty().ifEmpty { "/" })
         uri.encodedQuery?.let { append('?').append(it) }
         uri.encodedFragment?.let { append('#').append(it) }
     }
