@@ -66,6 +66,20 @@ class MessageNotificationTest {
     }
 
     @Test
+    fun `a phone that hides private text while locked shows only what kind of thing arrived`() {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        notifier.showMessage(conversation)
+
+        val locked = messageNotification().publicVersion
+        assertThat(messageNotification().visibility).isEqualTo(NotificationCompat.VISIBILITY_PRIVATE)
+        assertThat(shadowOf(locked).contentTitle.toString()).isEqualTo("Messages")
+        assertThat(shadowOf(locked).contentText.toString()).isEqualTo("Unlock your phone to see it")
+        assertThat(NotificationCompat.getActionCount(locked)).isEqualTo(0)
+        assertThat(locked.contentIntent).isNull()
+    }
+
+    @Test
     fun `without the permission nothing is shown`() {
         shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
