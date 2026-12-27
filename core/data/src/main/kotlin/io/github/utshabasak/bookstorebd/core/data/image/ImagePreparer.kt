@@ -2,13 +2,15 @@ package io.github.utshabasak.bookstorebd.core.data.image
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
-import android.provider.MediaStore
 import androidx.core.graphics.applyCanvas
 import androidx.core.graphics.createBitmap
+import androidx.exifinterface.media.ExifInterface
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.utshabasak.bookstorebd.core.common.BookStoreDispatchers
 import io.github.utshabasak.bookstorebd.core.common.Dispatcher
@@ -16,6 +18,7 @@ import io.github.utshabasak.bookstorebd.core.model.ImageUpload
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.min
@@ -94,9 +97,26 @@ class ImagePreparer
                     decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 }
             } else {
-                @Suppress("DEPRECATION")
-                MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+                val read = context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)
+                upright(read ?: throw IOException("Not a picture"), uri)
             }
+
+        /**
+         * Android 8 reads a photo as the camera's sensor saw it and leaves the turn to its metadata, which is
+         * not sent, so the turn is made here. Newer versions make it themselves.
+         */
+        private fun upright(
+            bitmap: Bitmap,
+            uri: Uri,
+        ): Bitmap {
+            val degrees =
+                context.contentResolver
+                    .openInputStream(uri)
+                    ?.use { ExifInterface(it).rotationDegrees }
+                    ?: 0
+            if (degrees == 0) return bitmap
+            return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
+        }
 
         private companion object {
             const val JPEG_QUALITY = 85
