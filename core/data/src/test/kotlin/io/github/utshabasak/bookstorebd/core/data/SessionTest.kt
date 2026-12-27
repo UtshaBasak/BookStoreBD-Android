@@ -19,8 +19,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.security.InvalidKeyException
 import java.security.KeyFactory
 import java.security.MessageDigest
+import java.security.ProviderException
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
@@ -162,6 +164,47 @@ class SessionTest {
 
             assertThat(graph.sessionStore.refreshToken()).isEqualTo("refresh-1")
             assertThat(graph.session.user.first()).isNotNull()
+            graph.close()
+        }
+
+    @Test
+    fun `a signing key the phone can no longer use ends the session instead of stopping the app`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val graph = TestGraph(server)
+            signedIn(graph)
+            graph.keys.failure = InvalidKeyException("Key permanently invalidated")
+
+            assertThat(graph.session.refreshBlocking(failedToken = "access-1")).isNull()
+
+            assertThat(graph.session.user.first()).isNull()
+            assertThat(graph.sessionStore.refreshToken()).isNull()
+            graph.close()
+        }
+
+    @Test
+    fun `a keystore that fails for a moment does not sign anyone out`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val graph = TestGraph(server)
+            signedIn(graph)
+            graph.keys.failure = ProviderException("Keystore operation failed")
+
+            assertThat(graph.session.refreshBlocking(failedToken = "access-1")).isNull()
+
+            assertThat(graph.session.user.first()).isNotNull()
+            assertThat(graph.sessionStore.refreshToken()).isEqualTo("refresh-1")
+            graph.close()
+        }
+
+    @Test
+    fun `signing in on a phone whose keystore fails says so`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val graph = TestGraph(server)
+            graph.keys.failure = ProviderException("Keystore operation failed")
+
+            val result = graph.auth.signIn("nusrat@example.com", "Tangerine-Lantern-42!", captchaToken = null)
+
+            assertThat((result as Outcome.Failure).error).isInstanceOf(AppError.Unexpected::class.java)
+            assertThat(server.requestCount).isEqualTo(0)
             graph.close()
         }
 
