@@ -40,6 +40,8 @@ sealed interface AppError {
     /** Something went wrong on the server's side. */
     data class Server(
         val status: Int,
+        /** The shop's own words, when it said a service is off; null for a fault. */
+        val message: String? = null,
     ) : AppError
 
     data class Unexpected(
